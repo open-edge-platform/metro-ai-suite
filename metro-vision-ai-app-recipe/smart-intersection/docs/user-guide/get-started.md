@@ -53,6 +53,14 @@ To get started:
 
 ## Run the Application
 
+> [!NOTE]
+> To use the Ubuntu 26 based DL Streamer Pipeline Server image, edit the `.env` file in this
+> directory before starting the application and set:
+>
+> ```bash
+> DLSTREAMER_PIPELINE_SERVER_IMAGE=intel/dlstreamer-pipeline-server:2026.3.0-ubuntu26-rc4
+> ```
+
 1. **Start the Application**:
    - Export admin password as environment variable:
 
