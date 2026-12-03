@@ -81,7 +81,7 @@ Run all commands from the `metro-vision-ai-app-recipe` directory.
 > To use the Ubuntu 26 based DL Streamer Pipeline Server image, edit the `.env` file in this
 > directory before starting the application:
 >
-> Change the value of 'DLSTREAMER_PIPELINE_SERVER_IMAGE' from "ubuntu24" to "ubuntu26"
+> Change the suffix in 'DLSTREAMER_PIPELINE_SERVER_IMAGE' from "ubuntu24" to "ubuntu26".
 
 
 1. **Start the application**:

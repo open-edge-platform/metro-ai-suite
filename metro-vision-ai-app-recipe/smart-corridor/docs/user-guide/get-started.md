@@ -103,7 +103,7 @@ If you are deploying multiple child nodes, number each deployment
 > To use the Ubuntu 26 based DL Streamer Pipeline Server image, edit the `.env` file in this
 > directory before starting the application:
 >
-> Change the value of 'DLSTREAMER_PIPELINE_SERVER_IMAGE' from "ubuntu24" to "ubuntu26"
+> Change the suffix in 'DLSTREAMER_PIPELINE_SERVER_IMAGE' from "ubuntu24" to "ubuntu26".
 
 2. The Smart Corridor deployment must identify which child node it represents. Configure
    `REMOTE_CHILD_DEPLOY` as `1`, `2`, or `3` in the [.env](https://github.com/open-edge-platform/metro-ai-suite/blob/main/metro-vision-ai-app-recipe/.env) file to select the
@@ -165,7 +165,7 @@ child nodes exist:
 > To use the Ubuntu 26 based DL Streamer Pipeline Server image, edit the `.env` file in this
 > directory before starting the application:
 >
-> Change the value of 'DLSTREAMER_PIPELINE_SERVER_IMAGE' from "ubuntu24" to "ubuntu26"
+> Change the suffix in 'DLSTREAMER_PIPELINE_SERVER_IMAGE' from "ubuntu24" to "ubuntu26".
 
 2. Configure the [.env](https://github.com/open-edge-platform/metro-ai-suite/blob/main/metro-vision-ai-app-recipe/.env) file with the remote child IP addresses:
 
