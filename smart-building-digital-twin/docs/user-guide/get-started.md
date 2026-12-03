@@ -24,6 +24,14 @@ cd smart-building-digital-twin
 
 ## Run setup
 
+> [!NOTE]
+> To use the Ubuntu 26 based DL Streamer Pipeline Server image, edit the `.env.example` file in this
+> directory before starting the application and set:
+>
+> ```bash
+> DLSTREAMER_PIPELINE_SERVER_IMAGE=docker.io/intel/dlstreamer-pipeline-server:2026.3.0-ubuntu26-rc4
+> ```
+
 From the project root, run:
 
 ```bash
