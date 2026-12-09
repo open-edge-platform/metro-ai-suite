@@ -56,7 +56,7 @@ traffic-agent_DOCKERFILE := ./src/Dockerfile
 traffic-agent_LANG := python
 
 # OVMS dependency (pre-built, not built by this Makefile)
-OVMS_IMAGE := openvino/model_server:2026.1
+OVMS_IMAGE := openvino/model_server:2026.5.0
 
 # ==============================================================================
 # Deployment Configuration
