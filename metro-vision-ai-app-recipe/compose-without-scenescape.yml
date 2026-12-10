@@ -199,7 +199,7 @@ services:
       - app_network
 
   metrics-manager:
-    image: intel/metrics-manager:2026.3.0-rc2
+    image: intel/metrics-manager:2026.3.0
     container_name: metrics-manager
     privileged: true
     volumes:
