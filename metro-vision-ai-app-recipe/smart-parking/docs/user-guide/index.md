@@ -8,9 +8,6 @@
   <a class="icon_document" href="https://github.com/open-edge-platform/metro-ai-suite/blob/release-2026.3.0/metro-vision-ai-app-recipe/smart-parking/README.md">
      Readme
   </a>
-  <a class="icon_download" href="https://github.com/open-edge-platform/metro-ai-suite/blob/release-2026.3.0/metro-vision-ai-app-recipe/smart-parking/docs/user-guide/get-started.md">
-     Installation guide
-  </a>
 </div>
 hide_directive-->
 
