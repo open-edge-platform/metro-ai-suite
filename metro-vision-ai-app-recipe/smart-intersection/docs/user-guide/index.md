@@ -8,9 +8,6 @@
   <a class="icon_document" href="https://github.com/open-edge-platform/metro-ai-suite/blob/main/metro-vision-ai-app-recipe/smart-intersection/README.md">
      Readme
   </a>
-  <a class="icon_download" href="https://github.com/open-edge-platform/metro-ai-suite/blob/main/metro-vision-ai-app-recipe/smart-intersection/docs/user-guide/get-started.md">
-     Installation guide
-  </a>
 </div>
 hide_directive-->
 
