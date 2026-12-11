@@ -25,6 +25,9 @@
                 "detection-properties": {
                     "model": "/home/pipeline-server/models/intel/pedestrian-and-vehicle-detector-adas-0001/FP16/pedestrian-and-vehicle-detector-adas-0001.xml",
                     "device": "CPU"
+                },
+                "loitering-events-properties": {
+                    "arg": "{\"camera_id\": \"benchmark\"}"
                 }
             }
         }
@@ -55,6 +58,9 @@
                 "detection-properties": {
                     "model": "/home/pipeline-server/models/intel/pedestrian-and-vehicle-detector-adas-0001/FP16/pedestrian-and-vehicle-detector-adas-0001.xml",
                     "device": "GPU"
+                },
+                "loitering-events-properties": {
+                    "arg": "{\"camera_id\": \"benchmark\"}"
                 }
             }
         }
@@ -85,6 +91,9 @@
                 "detection-properties": {
                     "model": "/home/pipeline-server/models/intel/pedestrian-and-vehicle-detector-adas-0001/FP16/pedestrian-and-vehicle-detector-adas-0001.xml",
                     "device": "NPU"
+                },
+                "loitering-events-properties": {
+                    "arg": "{\"camera_id\": \"benchmark\"}"
                 }
             }
         }
