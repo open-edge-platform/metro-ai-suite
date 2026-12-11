@@ -13,7 +13,7 @@ application.
 
 ## Version 1.5.0
 
-**Release Date**: December 7, 2026
+**Release Date**: December 10, 2026
 
 **New**:
 

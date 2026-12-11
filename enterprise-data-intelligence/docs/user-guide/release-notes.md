@@ -2,7 +2,7 @@
 
 ## Version 2026.3.0
 
-**Release Date**: December 7, 2026
+**Release Date**: December 10, 2026
 
 This release moves the knowledge base to the Data Intelligence Engine, updates the Skills to
 use it, and redesigns the UI.
