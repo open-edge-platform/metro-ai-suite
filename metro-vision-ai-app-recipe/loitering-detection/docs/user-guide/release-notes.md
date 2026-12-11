@@ -33,7 +33,7 @@
 
 ## Version 1.7.0
 
-**Release Date**: December 7, 2026
+**Release Date**: December 10, 2026
 
 **New**:
 
