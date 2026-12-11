@@ -6,7 +6,7 @@ business-objective prompts that turn a plain-language goal (for example,
 application. Each prompt states **only a business outcome** — no framework, model,
 precision, or device — and hands off to the `metro-ai-app-builder` orchestrator
 skill, which asks a few business questions, discovers the right delegate using
-the current [Open Edge Platform skill index](https://github.com/open-edge-platform/skills/blob/main/skills-config.json)
+the current [Open Edge Platform skill index](https://github.com/open-edge-platform/skills/blob/2026.3/skills-config.json)
 and its configured source repository, proposes a plan, and — after you confirm
 — builds the deliverable on Intel hardware.
 
