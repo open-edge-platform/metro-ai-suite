@@ -41,7 +41,7 @@ services:
 
   # Provides Intel hardware info (CPU / GPU / NPU) shown at the top of the UI.
   metrics-manager:
-    image: intel/metrics-manager:2026.3.0-rc2
+    image: intel/metrics-manager:2026.3.0
     privileged: true
     volumes:
       - /sys:/sys
@@ -51,7 +51,7 @@ services:
     restart: unless-stopped
 
   ovms:
-    image: openvino/model_server:2026.4.0
+    image: openvino/model_server:2026.5.0
     profiles:
       - reasoning
     command:

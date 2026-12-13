@@ -6,7 +6,7 @@
 
 **Improved**:
 
-- Updated OpenVINO Model Server (OVMS) CPU and GPU images to version 2026.4.0 for Docker Compose deployments.
+- Updated OpenVINO Model Server (OVMS) CPU and GPU images to version 2026.5.0 for Docker Compose deployments.
 - Updated container image system packages to address high-severity vulnerabilities in zlib and APT.
 
 **Upgrade Notes**:

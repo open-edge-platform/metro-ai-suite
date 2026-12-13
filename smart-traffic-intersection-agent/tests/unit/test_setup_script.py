@@ -91,9 +91,9 @@ def test_detect_vlm_target_device(tmp_path, vendors, render_device, expected):
 @pytest.mark.parametrize(
     ("device", "si_device", "image_tag", "expected_si"),
     [
-        ("CPU", "GPU", "2026.4.0", "GPU"),
-        ("GPU", "GPU", "2026.4.0-gpu", "CPU"),
-        ("GPU", "NPU", "2026.4.0-gpu", "CPU"),
+        ("CPU", "GPU", "2026.5.0", "GPU"),
+        ("GPU", "GPU", "2026.5.0-gpu", "CPU"),
+        ("GPU", "NPU", "2026.5.0-gpu", "CPU"),
     ],
 )
 def test_device_override_configures_ovms_and_si(
@@ -117,7 +117,7 @@ def test_setup_automatically_selects_host_device(device):
     )
     selected, image_tag, detected = result.stdout.splitlines()
     assert selected == detected
-    assert image_tag == ("2026.4.0-gpu" if detected == "GPU" else "2026.4.0")
+    assert image_tag == ("2026.5.0-gpu" if detected == "GPU" else "2026.5.0")
 
 
 @pytest.mark.parametrize(
