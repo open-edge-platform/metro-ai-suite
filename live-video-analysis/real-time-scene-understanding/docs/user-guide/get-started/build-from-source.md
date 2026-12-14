@@ -1,25 +1,33 @@
+<!--hide_directive
+```{eval-rst}
+.. meta::
+   :description: Step-by-step instructions for building the Real-Time Scene Understanding Sample Application Docker images from source.
+   :keywords: build from source, Docker Compose, Docker images, copyleft sources
+```
+hide_directive-->
+
 # Build from Source
 
-This guide provides step-by-step instructions for building Real-Time Scene Understanding Sample Application from source.
+This guide provides step-by-step instructions for building the Real-Time Scene Understanding Sample Application from source.
 
-## Building the Images
+## Build the Images
 
-To build the Docker images for `Real-Time Scene Understanding` application, follow these steps:
+To build the Docker images for the `Real-Time Scene Understanding` application, follow these steps:
 
 1. Ensure you are in the project directory:
 
-     ```bash
-     cd metro-ai-suite/live-video-analysis/real-time-scene-understanding/
-     ```
+   ```bash
+   cd metro-ai-suite/live-video-analysis/real-time-scene-understanding/
+   ```
 
 2. (Optional) To include third-party copyleft source packages in the built images, export the environment variable before building:
 
-     ```bash
-     export COPYLEFT_SOURCES=true
-     ```
+   ```bash
+   export COPYLEFT_SOURCES=true
+   ```
 
 3. Run the following `docker compose` command:
 
-     ```bash
-     docker compose build
-     ```
+   ```bash
+   docker compose build
+   ```

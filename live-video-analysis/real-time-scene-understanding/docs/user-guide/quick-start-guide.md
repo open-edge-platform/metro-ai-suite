@@ -1,13 +1,21 @@
+<!--hide_directive
+```{eval-rst}
+.. meta::
+   :description: Get Real-Time Scene Understanding up and running with RTSP streams in a few steps: deploy with Docker Compose, download Vision Language Models, and open the dashboard.
+   :keywords: quick start, Docker Compose, RTSP, Vision Language Model, VLM, Hugging Face, setup, dashboard
+```
+hide_directive-->
+
 # Quick Start: Real-Time Scene Understanding
 
 Get the application up and running with RTSP streams in a few simple steps.
 
-Real-Time Scene Understanding works by analyzing live video streams and providing scene understanding in real time and provide temporal-based understanding on consecutive frames, all by leveraging the power of Vision Language Models (VLMs).
+Real-Time Scene Understanding uses Vision Language Models (VLMs) to analyze live video streams. It provides scene understanding in real time and temporal understanding across consecutive frames.
 
 > [!NOTE]
 >
-> 1. The time taken is a function of network bandwidth. Model and image download time will determine how long it takes for the application to be up and running.
-> 2. Optional: if there is no USB/webcam device attached, you can configure a test RTSP stream following the [Simulated RTSP Stream Guide](https://docs.openedgeplatform.intel.com/dev/edge-ai-suites/live-video-captioning/get-started/simulated-rtsp-stream-guide.html). Skip this step if you already have a working RTSP source.
+> 1. The time required depends on network bandwidth, because model and image downloads determine how long the application takes to start.
+> 2. Optional: if there is no USB/webcam device attached, you can configure a test RTSP stream by following the [Simulated RTSP Stream Guide](https://docs.openedgeplatform.intel.com/dev/edge-ai-suites/live-video-captioning/get-started/simulated-rtsp-stream-guide.html). Skip this step if you already have a working RTSP source.
 
 ## Prerequisites
 
@@ -15,8 +23,8 @@ Make sure your machine meets these requirements:
 
 | What      | Minimum                                                      |
 | --------- | ------------------------------------------------------------ |
-| Processor | Intel(R) Core(TM) Ultra (2nd or 3rd gen) with integrated GPU |
-| Memory    | Min 16 GB RAM                                                |
+| Processor | Intel® Core™ Ultra Series 2 or Series 3 with integrated GPU  |
+| Memory    | Minimum 32 GB RAM                                            |
 | Disk      | 64 GB free SSD space                                         |
 | OS        | Ubuntu 24.04 or 24.10                                        |
 | Internet  | Required for first-time setup                                |
@@ -44,18 +52,18 @@ cd live-video-analysis/real-time-scene-understanding
 
 ## 2. Set Up the Configuration
 
-Run the setup script to create the `.env` file — it automatically detects your machine's IP address and prepares the necessary configuration:
+Run the setup script to create the `.env` file. The script automatically detects your machine's IP address and prepares the necessary configuration:
 
 ```bash
 bash scripts/setup_env.sh
 ```
 
-## 3. Download AI Models (one-time)
+## 3. Download AI Models (One-Time)
 
-You need to download two Vision Language Models (VLMs) for real-time scene understanding:
+You need to download two VLMs for real-time scene understanding:
 
-1. **ALERT_VLM_MODEL** - Used for initial single-frame based scene understanding.
-2. **DEEP_ANALYZER_MODEL** - Used for temporal-based understanding on consecutive frames.
+1. **ALERT_VLM_MODEL** - Used for initial single-frame scene understanding.
+2. **DEEP_ANALYZER_MODEL** - Used for temporal understanding across consecutive frames.
 
 ### Set the Hugging Face Token
 
@@ -65,7 +73,7 @@ If a model is gated on Hugging Face, set your token first:
 export HUGGINGFACEHUB_API_TOKEN="your-token"
 ```
 
-### Specify the conversion device
+### Specify the Conversion Device
 
 By default, conversion runs on CPU. To target another device:
 
@@ -78,7 +86,7 @@ By default, conversion runs on CPU. To target another device:
 ```
 
 > [!NOTE]
-> NPU support currently only works with `int4` quantization when converting VLM models. If `--device NPU` is specified alongside `int8` or `fp16`, the script will automatically switch the quantization to `int4`.
+> Neural Processing Unit (NPU) support currently works only with `int4` quantization when converting VLM models. If you specify `--device NPU` alongside `int8` or `fp16`, the script automatically switches the quantization to `int4`.
 > NPU compatibility varies by model. Before selecting a model, confirm NPU support in [OpenVINO Supported Models](https://docs.openvino.ai/2026/documentation/compatibility-and-support/supported-models.html).
 
 ### Download the Models
@@ -102,7 +110,7 @@ Run:
 ```
 
 > [!NOTE]
-> `DEEP_ANALYZER_MODEL` must support video input because deep analysis relies on temporal understanding across consecutive frames. Support is model-specific in OpenVINO GenAI: some VLMs are image-only. Before choosing a model, verify it in the official [Supported Models (VLM)](https://openvinotoolkit.github.io/openvino.genai/docs/supported-models/#vision-language-models-vlms) page and review [Visual Processing Using VLMs](https://openvinotoolkit.github.io/openvino.genai/docs/use-cases/visual-processing/) for image/video input behavior.
+> `DEEP_ANALYZER_MODEL` must support video input because deep analysis relies on temporal understanding across consecutive frames. Support is model-specific in OpenVINO™ GenAI: some VLMs are image-only. Before choosing a model, verify it in the official [Supported Models (VLM)](https://openvinotoolkit.github.io/openvino.genai/docs/supported-models/#vision-language-models-vlms) page and review [Visual Processing Using VLMs](https://openvinotoolkit.github.io/openvino.genai/docs/use-cases/visual-processing/) for image/video input behavior.
 
 The downloaded model names and devices must match the settings in `.env`. For the two example downloads above, set:
 
@@ -157,17 +165,17 @@ docker compose down
 
 | Problem | What to try |
 | ------- | ----------- |
-| Dashboard does not load | Wait 30 seconds after `docker compose up -d`, then refresh the page. If still unavailable, run `docker compose ps` and confirm services are in `Up` state. |
-| Deep analyzer fails with **"Video preprocessing isn't implemented for this model"** | The selected `DEEP_ANALYZER_MODEL` does not support video input in OpenVINO GenAI. Choose a video-capable VLM and verify support in [Supported Models (VLM)](https://openvinotoolkit.github.io/openvino.genai/docs/supported-models/#vision-language-models-vlms) and [Visual Processing Using VLMs](https://openvinotoolkit.github.io/openvino.genai/docs/use-cases/visual-processing/). |
+| Dashboard does not load | Wait 30 seconds after `docker compose up -d`, then refresh the page. If the page is still unavailable, run `docker compose ps` and confirm the services are in the `Up` state. |
+| Deep analyzer fails with **"Video preprocessing isn't implemented for this model"** | The selected `DEEP_ANALYZER_MODEL` does not support video input in OpenVINO™ GenAI. Choose a video-capable VLM and verify support in [Supported Models (VLM)](https://openvinotoolkit.github.io/openvino.genai/docs/supported-models/#vision-language-models-vlms) and [Visual Processing Using VLMs](https://openvinotoolkit.github.io/openvino.genai/docs/use-cases/visual-processing/). |
 | Stream is behind a proxy | Add the RTSP stream host or IP to `no_proxy` and retry. Example: `export no_proxy=$no_proxy,<rtsp_host_or_ip>`. |
-| "permission denied" with Docker | Run `sudo usermod -aG docker $USER`, log out, then log back in and rerun the command. |
+| Docker reports "permission denied" | Run `sudo usermod -aG docker $USER`, log out, then log back in and rerun the command. |
 | Model download fails with authentication error | Set `HUGGINGFACEHUB_API_TOKEN` with a valid token, then rerun the model download command. |
-| Model download interrupted or fails due to network | Remove `ovms_model` and the affected model directory under `ov_models/`, then rerun the download command. |
+| Model download is interrupted or fails due to network issues | Remove `ovms_model` and the affected model directory under `ov_models/`, then rerun the download command. |
 
 ## Next Steps
 
-Once you are familiar with the basic usage of the application, you can explore the following next steps:
+After you are familiar with the basic usage of the application, you can explore the following topics:
 
 - [System Requirements](./get-started/system-requirements.md) - full hardware and software requirements for running the application.
-- [Get Started](./get-started.md) - a more complete and detailed setup guide with all configuration options to get the application up and running.
+- [Get Started](./get-started.md) - a more detailed setup guide with all configuration options.
 - [How It Works](./how-it-works.md) - an overview of the application's architecture and workflow.

@@ -1,6 +1,14 @@
-# Testing and Coverage
+<!--hide_directive
+```{eval-rst}
+.. meta::
+   :description: Run the pytest unit tests and generate coverage reports for Real-Time Scene Understanding.
+   :keywords: unit tests, pytest, coverage, uv, testing
+```
+hide_directive-->
 
-The project uses pytest for unit testing. Tests are located in the [`app/tests/`](https://github.com/open-edge-platform/metro-ai-suite/tree/main/live-video-analysis/real-time-scene-understanding/app/tests) directory.
+# Run Unit Tests
+
+The project uses pytest for unit testing. The tests are in the [`app/tests/`](https://github.com/open-edge-platform/metro-ai-suite/tree/main/live-video-analysis/real-time-scene-understanding/app/tests) directory.
 
 ## Install Test Dependencies
 
@@ -17,8 +25,9 @@ uv run pytest
 
 ## Run a Specific Test File
 
-Adjust the file path shown below to run other specific test files (see the `app/tests/` directory for available test files).
-The following command runs the tests defined in the `tests/test_frame_registry.py` file:
+The following command runs the tests defined in the `tests/test_frame_registry.py` file.
+To run a different test file, replace the file path with the path to another file in the
+`app/tests/` directory:
 
 ```bash
 uv run pytest tests/test_frame_registry.py

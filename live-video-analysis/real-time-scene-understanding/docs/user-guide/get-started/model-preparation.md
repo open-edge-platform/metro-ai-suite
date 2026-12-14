@@ -1,6 +1,14 @@
+<!--hide_directive
+```{eval-rst}
+.. meta::
+   :description: Prepare an alert Vision Language Model and a video-capable deep-analysis model under ov_models/ for Real-Time Scene Understanding by using the model download helper script.
+   :keywords: model preparation, Vision Language Model, VLM, OpenVINO, model download, quantization, Hugging Face
+```
+hide_directive-->
+
 # Model Preparation
 
-Real-Time Scene Understanding requires an alert VLM and a second, video-capable VLM for deep analysis under `ov_models/`.
+Real-Time Scene Understanding requires an alert Vision Language Model (VLM) and a second, video-capable VLM for deep analysis under `ov_models/`.
 
 The provided helper uses the ephemeral model-download container flow from the [Model Download project](https://docs.openedgeplatform.intel.com/dev/edge-ai-libraries/model-download/index.html) in Open Edge Platform. It starts a temporary container, downloads or converts the model, writes the files to this repository, and removes the container when finished. No separate model-download setup is required.
 
@@ -36,7 +44,7 @@ Use the helper script with the following arguments:
 
 **Weight format options:**
 
-Supported weight formats are `int4`, `int8`, and `fp16`. The default is `int8`.
+The default is `int8`.
 
 | Format | Memory use | Accuracy | When to use                         |
 | ------ | ---------- | -------- | ----------------------------------- |
@@ -46,7 +54,7 @@ Supported weight formats are `int4`, `int8`, and `fp16`. The default is `int8`.
 
 ## Download a VLM Model
 
-Use the following commands to run conversion for the desired target device. Generated models are stored under `ov_models/`.
+Use the following commands to run conversion for the desired target device.
 
 <!--hide_directive ::::{tab-set} hide_directive-->
 <!--hide_directive :::{tab-item} hide_directive--> **For CPU:**
@@ -84,9 +92,11 @@ Use the following commands to run conversion for the desired target device. Gene
   --device NPU
 ```
 
+Generated models are stored under `ov_models/`.
+
 > [!NOTE]
-> NPU currently requires `int4` quantization for VLM conversion. If you pass `--device NPU` with `int8` or `fp16`, the script automatically overrides it to `int4`.
-> Use this NPU conversion only if `Qwen/Qwen3-VL-2B-Instruct` is supported for your hardware and OVMS/OpenVINO version. NPU support varies by model; check the [OpenVINO Model Support Page](https://docs.openvino.ai/2026/documentation/compatibility-and-support/supported-models.html) before converting.
+> Neural Processing Unit (NPU) currently requires `int4` quantization for VLM conversion. If you pass `--device NPU` with `int8` or `fp16`, the script automatically overrides it to `int4`.
+> Use this NPU conversion only if `Qwen/Qwen3-VL-2B-Instruct` is supported for your hardware and OVMS/OpenVINO™ version. NPU support varies by model; check the [OpenVINO Model Support Page](https://docs.openvino.ai/2026/documentation/compatibility-and-support/supported-models.html) before converting.
 
 <!--hide_directive
 :::
@@ -105,16 +115,16 @@ You can also download and convert for multiple target devices in a single comman
 
 Downloaded VLM models are stored under per-device directories in `ov_models/`.
 
-Set `ALERT_VLM_MODEL`, `ALERT_VLM_DEVICE`, `DEEP_ANALYZER_MODEL`, and `DEEP_ANALYZER_DEVICE` in `.env` to the full model IDs and corresponding devices. For example, use `Qwen/Qwen3-VL-2B-Instruct` for the alert model and `Qwen/Qwen3-VL-8B-Instruct` for the deep analyzer. The alert model is used for frame-level filtering; the deep-analyzer model must support video input.
+Set `ALERT_VLM_MODEL`, `ALERT_VLM_DEVICE`, `DEEP_ANALYZER_MODEL`, and `DEEP_ANALYZER_DEVICE` in `.env` to the full model IDs and corresponding devices. For example, use `Qwen/Qwen3-VL-2B-Instruct` for the alert model and `Qwen/Qwen3-VL-8B-Instruct` for the deep analyzer. The alert model performs frame-level filtering; the deep-analyzer model must support video input.
 
-For validated inference, use CPU or GPU for the Deep Analyzer; the Alert VLM supports CPU, GPU, or NPU. Alert VLM NPU support depends on the model and host, and requires `int4` quantization.
+For validated inference, use CPU or GPU for the deep analyzer; the alert VLM supports CPU, GPU, or NPU. Alert VLM NPU support depends on the model and host, and requires `int4` quantization.
 
 The application loads each VLM from the device-specific directory that matches its model and device settings in `.env`.
 
 Example:
 
-| `--device` flag    | Example output directory             | VLM device tag |
-| ------------------ | ------------------------------------ | -------------- |
+| `--device` flag    | Example output directory                  | VLM device tag |
+| ------------------ | ----------------------------------------- | -------------- |
 | `CPU` (or omitted) | `ov_models/cpu/Qwen/Qwen3-VL-2B-Instruct` | `CPU`          |
 | `GPU`              | `ov_models/gpu/Qwen/Qwen3-VL-8B-Instruct` | `GPU`          |
 | `NPU`              | `ov_models/npu/Qwen/Qwen3-VL-2B-Instruct` | `NPU`          |
@@ -129,14 +139,14 @@ The setup examples use these VLMs:
 | Deep analyzer | Qwen/Qwen3-VL-8B-Instruct | GPU    |
 
 > [!NOTE]
-> `OVMS_RELEASE_TAG` in `.env` controls the OVMS image version used by the model download/conversion flow. Consult the official OpenVINO documentation for supported models and corresponding OVMS versions. Using a different tag can change the bundled `transformers`/OpenVINO toolchain and may cause conversion failures.
+> `OVMS_RELEASE_TAG` in `.env` controls the OVMS image version used by the model download/conversion flow. Consult the official OpenVINO™ documentation for supported models and corresponding OVMS versions. Using a different tag can change the bundled `transformers`/OpenVINO™ toolchain and may cause conversion failures.
 >
-> If you want to use newer Hugging Face models, you may need a newer OVMS/OpenVINO stack for conversion, which means updating `OVMS_RELEASE_TAG`.
+> If you want to use newer Hugging Face models, you may need a newer OVMS/OpenVINO™ stack for conversion, which means updating `OVMS_RELEASE_TAG`.
 
-This guide is based on the `2026.1.0` stable DL Streamer release, built on top of OpenVINO `v2026.1`.
+This guide is based on the `2026.1.0` stable Deep Learning Streamer (DL Streamer) release, built on top of OpenVINO™ `v2026.1`.
 
 ## Troubleshooting
 
 - If Docker cannot pull `intel/model-download:<tag>`, check the `MODEL_DOWNLOAD_IMAGE_TAG` value in `.env` (defaults to `latest`; this is independent of the application image `TAG`).
 - If a gated model fails with an authentication error, set `HUGGINGFACEHUB_API_TOKEN` and rerun the command.
-- If a download process is interrupted or fails due to network issues, remove the `ovms_model` folder and the model-specific folder from the failed run under `ov_models/`. Then rerun the command. The ephemeral model-download container is automatically cleaned up when the helper exits.
+- If a download process is interrupted or fails due to network issues, remove the `ovms_model` folder and the model-specific folder from the failed run under `ov_models/`. Then rerun the command. The helper automatically cleans up the ephemeral model-download container when it exits.
