@@ -1,8 +1,13 @@
 # Live Video Captioning
 
-This application deploys AI-powered captioning for live RTSP video streams with Deep Learning Streamer (DL Streamer) and OpenVINO™ Vision Language Models (VLMs).
+This application deploys AI-powered captioning for live RTSP video streams with Deep Learning Streamer (DL Streamer) and OpenVINO™ Vision Language Models (VLMs). An optional Retrieval-Augmented Generation (RAG) chatbot lets you ask natural-language questions grounded in the generated captions.
 
 ![Overview](./docs/user-guide/_assets/demo.gif)
+
+## Modes of Operation
+
+- **Video Captioning (default)**: Ingests an RTSP/camera stream, samples frames through a DL Streamer pipeline, and uses a VLM to generate real-time captions on a dashboard with performance metrics.
+- **Video Captioning + RAG Chatbot (optional)**: Adds a chat panel on top of the default mode. Captions are converted into embeddings and stored in a vector database, so you can ask natural-language questions grounded in the captured video context. Enabled via the `rag` Docker Compose profile — see [Enable RAG Chatbot](./docs/user-guide/how-to-guides/enable-rag-chatbot.md).
 
 ## Get Started
 
@@ -25,8 +30,8 @@ For more information see [How it works](./docs/user-guide/how-it-works.md)
 - [Quick start guide](./docs/user-guide/quick-start-guide.md)
 - [System Requirements](./docs/user-guide/get-started/system-requirements.md)
 - [Get Started](./docs/user-guide/get-started.md)
-- [Deploy with Helm](./docs/user-guide/get-started/deploy-with-helm.md)
 - [API Reference](./docs/user-guide/api-reference.md)
+- [Enable RAG Chatbot](./docs/user-guide/how-to-guides/enable-rag-chatbot.md)
 - [How to Build Source](./docs/user-guide/get-started/build-from-source.md)
 - [Known Issues](./docs/user-guide/known-issues.md)
 - [Release Notes](./docs/user-guide/release-notes.md)
