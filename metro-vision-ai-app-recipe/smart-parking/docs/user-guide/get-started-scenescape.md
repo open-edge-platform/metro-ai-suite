@@ -48,7 +48,7 @@ By following this guide, you will learn how to:
 > IP address : `./install.sh smart-parking ss <HOST_IP>` (replace `<HOST_IP>` with your target IP address).
 
 > [!NOTE]
-> To switch back to the default Smart Parking application, stop the application with `docker compose down -v -v`
+> To switch back to the default Smart Parking application, stop the application with `docker compose down -v`
 > and run `./install.sh smart-parking`. This removes the SceneScape settings from the `.env` file.
 
 ## Run the Application
