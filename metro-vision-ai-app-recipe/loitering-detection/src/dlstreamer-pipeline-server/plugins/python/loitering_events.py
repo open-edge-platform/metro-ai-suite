@@ -277,6 +277,11 @@ class LoiteringEvents:
     """gvapython class: pass `class=LoiteringEvents function=process_frame` in the pipeline."""
 
     def __init__(self, config=None):
+        # Pipelines started without the arg (e.g. by the Console UI) pass frames through untouched.
+        self.enabled = bool(config)
+        if not self.enabled:
+            log.info("loitering_events: no arg given, passthrough")
+            return
         cfg = _load_config(config)
         self.camera_id = str(cfg.get("camera_id", ""))
         if not ID_RE.match(self.camera_id):
@@ -314,6 +319,8 @@ class LoiteringEvents:
             pass
 
     def process_frame(self, frame):
+        if not self.enabled:
+            return True
         try:
             self._process(frame)
         except Exception:  # pylint: disable=broad-except
