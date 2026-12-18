@@ -94,7 +94,7 @@ services:
       start_period: 10s
 
   dlstreamer-pipeline-server:
-    image: ${DLSTREAMER_PIPELINE_SERVER_IMAGE:-intel/dlstreamer-pipeline-server:2026.3.0-ubuntu24-rc1}
+    image: ${DLSTREAMER_PIPELINE_SERVER_IMAGE:-intel/dlstreamer-pipeline-server:2026.3.0-ubuntu24}
     container_name: apm-dlstreamer
     hostname: dlstreamer-pipeline-server
     environment:
@@ -129,7 +129,7 @@ services:
       - no-new-privileges
 
   model-download:
-    image: ${REGISTRY:-intel/}model-download:${MODEL_DOWNLOAD_TAG:-2026.3.0-rc1}
+    image: ${REGISTRY:-intel/}model-download:${MODEL_DOWNLOAD_TAG:-2026.3.0}
     container_name: apm-model-download
     hostname: model-download
     # The model-download entrypoint only accepts the plugin list via the
@@ -139,7 +139,7 @@ services:
       http_proxy: ${http_proxy:-}
       https_proxy: ${https_proxy:-}
       no_proxy: ${no_proxy:-}
-      OVMS_RELEASE_TAG: ${OVMS_RELEASE_TAG:-v2026.2.1}
+      OVMS_RELEASE_TAG: ${OVMS_RELEASE_TAG:-v2026.5.0}
       HF_TOKEN: ${HUGGINGFACEHUB_API_TOKEN:-}
       HF_HUB_ENABLE_HF_TRANSFER: 1
       MODEL_PATH: /opt/models
