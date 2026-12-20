@@ -22,7 +22,6 @@ jobs:
       agentic-predictive-maintenance-pipeline_changed: ${{ steps.filter.outputs.agentic-predictive-maintenance-pipeline }}
       agentic-smart-community_changed: ${{ steps.filter.outputs.agentic-smart-community }}
       enterprise-data-intelligence_changed: ${{ steps.filter.outputs.enterprise-data-intelligence }}
-      image-based-video-search_changed: ${{ steps.filter.outputs.image-based-video-search }}
       live-video-captioning_changed: ${{ steps.filter.outputs.live-video-captioning }}
       live-video-captioning-rag_changed: ${{ steps.filter.outputs.live-video-captioning-rag }}
       live-video-alert-agent_changed: ${{ steps.filter.outputs.live-video-alert-agent }}
@@ -60,8 +59,6 @@ jobs:
               - 'agentic-smart-community/docs/user-guide/**'
             enterprise-data-intelligence:
               - 'enterprise-data-intelligence/docs/user-guide/**'
-            image-based-video-search:
-              - 'image-based-video-search/docs/user-guide/**'
             live-video-captioning:
               - 'live-video-analysis/live-video-captioning/docs/user-guide/**'
             live-video-captioning-rag:
@@ -131,15 +128,6 @@ jobs:
     uses: ./.github/workflows/docs-reusable-workflow.yaml
     with:
       docs_directory: enterprise-data-intelligence
-
-  build-image-based-video-search:
-    permissions:
-      contents: read # needed for actions/checkout
-    needs: filter
-    if: ${{ needs.filter.outputs.image-based-video-search_changed == 'true' }}
-    uses: ./.github/workflows/docs-reusable-workflow.yaml
-    with:
-      docs_directory: image-based-video-search
 
   build-live-video-captioning:
     permissions:
