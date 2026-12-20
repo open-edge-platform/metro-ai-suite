@@ -20,6 +20,23 @@ if [ "${ENABLE_TC}" = "true" ]; then
         > ../docker-compose.yml
 fi
 
+# Stream Manager overlay ("./install.sh smart-intersection-sm"): event clip recording.
+# The pipelines read the looped RTSP streams that Stream Manager also records.
+if [ "${ENABLE_STREAM_MANAGER:-false}" = "true" ]; then
+    SED_ARGS=()
+    for cam in north:camera1 east:camera2 south:camera3 west:camera4; do
+        SED_ARGS+=(-e "s#multifilesrc loop=true location=/home/pipeline-server/videos/1122${cam%%:*}_h264.ts#rtspsrc location=rtsp://rtsp-server:8554/${cam##*:} protocols=tcp#g")
+    done
+    sed "${SED_ARGS[@]}" src/dlstreamer-pipeline-server/config.json > src/dlstreamer-pipeline-server/config-rtsp.json
+    if ! (cd .. && docker compose -f docker-compose.yml -f smart-intersection/compose-stream-manager-overlay.yml config \
+        --no-interpolate --no-normalize --no-path-resolution --no-env-resolution > docker-compose.yml.tmp); then
+        rm -f ../docker-compose.yml.tmp
+        echo "Error: failed to merge the Stream Manager overlay into docker-compose.yml"
+        exit 1
+    fi
+    mv ../docker-compose.yml.tmp ../docker-compose.yml
+fi
+
 sudo chown -R $USER:$USER src/secrets
 
 mkdir -p src/nginx/ssl

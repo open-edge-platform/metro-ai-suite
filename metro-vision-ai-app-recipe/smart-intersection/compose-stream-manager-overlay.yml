@@ -1,0 +1,107 @@
+# Overlay merged into docker-compose.yml by smart-intersection/install.sh
+# (./install.sh smart-intersection-sm). Loops the sample videos into rtsp://rtsp-server:8554/cameraN,
+# read by DLSPS (config-rtsp.json) and Stream Manager. The "Event Recording" Node-RED flow
+# turns SceneScape region events into Stream Manager recordings.
+x-rtsp-stream: &rtsp-stream
+  image: ${RTSP_FEEDER_IMAGE:-linuxserver/ffmpeg:version-9.0-cli}
+  volumes:
+    # Long form: the short form cannot be parsed when the merge keeps ${...} unresolved
+    - type: bind
+      source: ./${SAMPLE_APP}/src/dlstreamer-pipeline-server/videos
+      target: /videos
+      read_only: true
+  depends_on:
+    - rtsp-server
+  networks:
+    - scenescape
+  restart: always
+
+services:
+  rtsp-server:
+    image: bluenviron/mediamtx:1.11.3
+    container_name: rtsp-server
+    environment:
+      - MTX_RTMP=no
+      - MTX_HLS=no
+      - MTX_WEBRTC=no
+      - MTX_SRT=no
+    networks:
+      - scenescape
+    restart: on-failure:5
+
+  rtsp-stream-1:
+    <<: *rtsp-stream
+    container_name: rtsp-stream-1
+    command: >
+      -nostdin -re -stream_loop -1 -i /videos/1122north_h264.ts
+      -map 0:v ${RTSP_FEEDER_CODEC_ARGS:--c:v libx264 -preset veryfast -tune zerolatency -g 30 -bf 0 -pix_fmt yuv420p}
+      -f rtsp -rtsp_transport tcp rtsp://rtsp-server:8554/camera1
+
+  rtsp-stream-2:
+    <<: *rtsp-stream
+    container_name: rtsp-stream-2
+    command: >
+      -nostdin -re -stream_loop -1 -i /videos/1122east_h264.ts
+      -map 0:v ${RTSP_FEEDER_CODEC_ARGS:--c:v libx264 -preset veryfast -tune zerolatency -g 30 -bf 0 -pix_fmt yuv420p}
+      -f rtsp -rtsp_transport tcp rtsp://rtsp-server:8554/camera2
+
+  rtsp-stream-3:
+    <<: *rtsp-stream
+    container_name: rtsp-stream-3
+    command: >
+      -nostdin -re -stream_loop -1 -i /videos/1122south_h264.ts
+      -map 0:v ${RTSP_FEEDER_CODEC_ARGS:--c:v libx264 -preset veryfast -tune zerolatency -g 30 -bf 0 -pix_fmt yuv420p}
+      -f rtsp -rtsp_transport tcp rtsp://rtsp-server:8554/camera3
+
+  rtsp-stream-4:
+    <<: *rtsp-stream
+    container_name: rtsp-stream-4
+    command: >
+      -nostdin -re -stream_loop -1 -i /videos/1122west_h264.ts
+      -map 0:v ${RTSP_FEEDER_CODEC_ARGS:--c:v libx264 -preset veryfast -tune zerolatency -g 30 -bf 0 -pix_fmt yuv420p}
+      -f rtsp -rtsp_transport tcp rtsp://rtsp-server:8554/camera4
+
+  stream-manager:
+    image: ${STREAM_MANAGER_IMAGE:-intel/stream-manager:latest}
+    container_name: stream-manager
+    # Stream Manager buffers the rolling stream history in /dev/shm (Docker's default is 64 MB)
+    shm_size: ${STREAM_MANAGER_SHM_SIZE:-1g}
+    volumes:
+      - stream-manager-data:/data
+    networks:
+      - scenescape
+    depends_on:
+      - rtsp-server
+    restart: on-failure:5
+
+  dlstreamer-pipeline-server:
+    environment:
+      - no_proxy=.scenescape.intel.com,influxdb2,mediamtx-server,rtsp-server,${no_proxy}
+      - NO_PROXY=.scenescape.intel.com,influxdb2,mediamtx-server,rtsp-server,${no_proxy}
+    volumes:
+      - type: bind
+        source: ./${SAMPLE_APP}/src/dlstreamer-pipeline-server/config-rtsp.json
+        target: /home/pipeline-server/config.json
+    depends_on:
+      - rtsp-server
+
+  node-red:
+    environment:
+      no_proxy: ${no_proxy},.scenescape.intel.com,influxdb2,stream-manager
+      NO_PROXY: ${no_proxy},.scenescape.intel.com,influxdb2,stream-manager
+      SM_URL: http://stream-manager:8080/v1
+      SM_CAMERAS: ${SM_CAMERAS:-camera1,camera2,camera3,camera4}
+      SM_RTSP_URL_TEMPLATE: rtsp://rtsp-server:8554/{camera}
+      SM_BUFFER_LENGTH: ${SM_BUFFER_LENGTH:-30}
+      PRE_EVENT_DURATION: ${PRE_EVENT_DURATION:-5}
+      POST_EVENT_DURATION: ${POST_EVENT_DURATION:-3}
+      MAX_RECORD_DURATION: ${MAX_RECORD_DURATION:-300}
+      JAYWALK_REGION: ${JAYWALK_REGION:-NOPED}
+      JAYWALK_CAMERAS: ${JAYWALK_CAMERAS:-}
+      JAYWALK_MIN_DWELL_SEC: ${JAYWALK_MIN_DWELL_SEC:-1}
+    depends_on:
+      stream-manager:
+        condition: service_started
+
+volumes:
+  stream-manager-data:
