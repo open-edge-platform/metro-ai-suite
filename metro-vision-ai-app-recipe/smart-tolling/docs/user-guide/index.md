@@ -89,6 +89,7 @@ The system uses the **Metro Edge Architecture** based on three key layers:
 
 ./get-started.md
 ./how-it-works.md
+./memory-usage.md
 ./troubleshooting.md
 Release Notes <./release-notes.md>
 

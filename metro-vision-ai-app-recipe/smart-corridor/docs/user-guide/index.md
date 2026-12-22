@@ -56,6 +56,7 @@ existing cameras and delivers real-time, coordinated insights for smarter traffi
 :hidden:
 
 ./get-started.md
+./memory-usage.md
 ./troubleshooting.md
 Release Notes <./release-notes.md>
 
