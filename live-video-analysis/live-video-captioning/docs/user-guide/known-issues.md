@@ -206,53 +206,34 @@ If the dashboard or APIs are not reachable, check whether the ports are already 
 - Reduce `max_tokens`.
 - Ensure hardware acceleration and drivers are installed if using GPU.
 
-## Metrics graphs lag on GPU pipelines when running in Helm Deployments
-
-Symptoms:
-
-- Live metrics graphs in the dashboard trail behind real-time by a few seconds intermittently when the pipeline is running on a GPU node.
-
-Details:
-
-- The lag is a display artifact caused by the metrics-manager Telegraf `inputs.exec` plugin taking longer than expected to gather CPU frequency data on high-core-count GPU nodes (e.g. nodes with 192 CPUs). This can cause metric batches to queue up and be flushed slightly out of sync.
-- The pipeline inference and captioning are unaffected; only the metrics visualization is delayed.
-
 ## Gemma model not working in GPU
 
 - Gemma model is not working on GPU. Only working on CPU.
 
 ## Limited testing on EMT-S and EMT-D
 
-- This release includes only limited testing on EMT‑S and EMT‑D, some behaviors may not yet be fully validated across all scenarios.
-
-## PVCs bound to local storage prevent reinstall on a different worker node
-
-If the cluster default `StorageClass` uses node-local storage (for example `local-path`), the PersistentVolumes backing the model PVCs are physically stored on the node where the chart was first installed.
-When `keepPvc` is `true` (the default), uninstalling the chart preserves the PVCs.
-If you then reinstall the chart targeting a different worker node (`global.nodeName`), the pods will remain in `Pending` because the existing PVs are only accessible from the original node.
-
-Workaround — choose one of the following:
-
-- **Delete the old PVCs** before reinstalling on a different node:
-
-  ```bash
-  kubectl delete pvc <release>-live-video-captioning-models
-  kubectl delete pvc <release>-live-video-captioning-detection-models
-  ```
-
-  The model-download hook will repopulate the PVCs on the new node.
-
-- **Set `keepPvc` to `false`** in your override values so Helm deletes and recreates the PVCs on every install:
-
-  ```yaml
-  modelsPvc:
-    keepPvc: false
-  detectionModelsPvc:
-    keepPvc: false
-  ```
-
-- **Use a network-attached `StorageClass`** (for example NFS, Ceph, or Longhorn) by setting `global.storageClassName` so that PVs are accessible from any node.
+- This release includes only limited testing on EMT‑S and EMT‑D, including the optional
+  RAG service, some behaviors may not yet be fully validated across all scenarios.
 
 ## Known EMT Limitation with External RTSP Streams
 
 Due to an EMT networking limitation, RTSP streams must be deployed within the same Docker network as the application (accessed via container/service name). RTSP streams hosted outside the Docker network or accessed using <host-ip> are not supported.
+
+## RAG chatbot answers are generic without ingested captions
+
+Symptoms:
+
+- Chatbot responses in the chat panel are generic or have low contextual accuracy.
+
+Details:
+
+- The optional RAG service (`rag` Compose profile) needs continuous caption, frame, and
+  metadata input from the video-caption service to build useful context in the vector store.
+- If the `rag` profile is enabled but no captioning run has produced captions yet (or
+  `ENABLE_RAG` was off while a run was active), the vector store stays empty and chatbot
+  answers will not be grounded in your video content.
+
+Checks:
+
+- Start a captioning run first so captions are ingested via `/api/embeddings`.
+- Verify both `ENABLE_RAG=true` and `COMPOSE_PROFILES=rag` are set in `.env`.

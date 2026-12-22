@@ -63,9 +63,8 @@ This downloads the AI model that powers the captions. It only needs to run once.
 
 ```bash
 ./model_download_scripts/download_models.sh \
-  --model OpenGVLab/InternVL2-1B \
-  --type vlm \
-  --weight-format int8
+  --model OpenVINO/InternVL2-1B-int8-ov \
+  --type vlm
 ```
 
 ### Specifying the conversion device
@@ -75,14 +74,10 @@ By default, the model is converted to run on CPU. To explicitly run on other dev
 ```bash
 # Specify your desired target device in the --device flag
 ./model_download_scripts/download_models.sh \
-  --model OpenGVLab/InternVL2-1B \
+  --model <vlm-model-from-huggingface> \
   --type vlm \
-  --weight-format int8 \
   --device <CPU|GPU|NPU>
 ```
-
-> [!NOTE]
-> NPU currently requires `int4` quantization for VLM conversion. If you pass `--device NPU` with `int8` or `fp16`, the script automatically overrides it to `int4`.
 
 ---
 
