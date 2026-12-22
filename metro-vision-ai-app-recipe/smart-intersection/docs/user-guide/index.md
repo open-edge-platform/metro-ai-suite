@@ -52,6 +52,7 @@ how-it-works
 how-to-use-gpu-for-inference
 how-to-use-npu-for-inference
 how-to-setup-rtsp
+record-smart-intersection-events
 export-and-optimize-geti-model
 troubleshooting
 Release Notes <./release-notes.md>

@@ -145,5 +145,140 @@
     "x": 230,
     "y": 460,
     "wires": [["da48cf024c809e81"]]
+  },
+  {
+    "id": "ev_rec_tab",
+    "type": "tab",
+    "label": "Event Recording",
+    "disabled": false,
+    "info": "Records event clips with Stream Manager (./install.sh smart-intersection-sm).\nInactive unless SM_URL is set. Add rules in \"Event Rules\" to record more event types."
+  },
+  {
+    "id": "ev_mqtt_in",
+    "type": "mqtt in",
+    "z": "ev_rec_tab",
+    "name": "SceneScape region events",
+    "topic": "scenescape/event/region/+/+/objects",
+    "qos": "2",
+    "datatype": "auto-detect",
+    "broker": "mqtt_broker",
+    "nl": false,
+    "rap": false,
+    "inputs": 0,
+    "x": 190,
+    "y": 100,
+    "wires": [
+      [
+        "ev_rules"
+      ]
+    ]
+  },
+  {
+    "id": "ev_rules",
+    "type": "function",
+    "z": "ev_rec_tab",
+    "name": "Event Rules",
+    "func": "// Turns SceneScape region events into an active/inactive state per event and camera.\n// To record another event, add a rule (and an evaluator if no existing type fits).\nif (!env.get('SM_URL')) return null;\nconst p = msg.payload;\nif (!p || typeof p !== 'object') return null;\n\nconst num = (name, def) => {\n    const v = env.get(name);\n    return v === undefined || v === '' ? def : Number(v);\n};\nconst list = (name, def) => {\n    const v = (env.get(name) || '').split(',').map(s => s.trim()).filter(Boolean);\n    return v.length ? v : def;\n};\nconst ALL_CAMERAS = list('SM_CAMERAS', ['camera1', 'camera2', 'camera3', 'camera4']);\nconst TIMING = {\n    preSec: num('PRE_EVENT_DURATION', 5),\n    postSec: num('POST_EVENT_DURATION', 3),\n    maxSec: num('MAX_RECORD_DURATION', 300),\n};\n\nconst RULES = [\n    {\n        event: 'jaywalking', type: 'region_count', scene: 'Intersection-Demo',\n        region: env.get('JAYWALK_REGION') || 'NOPED', category: 'pedestrian', minCount: 1,\n        cameras: list('JAYWALK_CAMERAS', ALL_CAMERAS),\n        minDwellSec: num('JAYWALK_MIN_DWELL_SEC', 1), ...TIMING,\n    },\n];\n\n// Each evaluator returns null when the message does not concern the rule, else\n// {active, cameras, details}. details is stored as recording metadata.\nconst EVALUATORS = {\n    region_count(rule, ev) {\n        if (ev.scene_name !== rule.scene || ev.region_name !== rule.region) return null;\n        const count = Number((ev.counts || {})[rule.category] || 0);\n        // Region events carry the object class in \"type\"; other SceneScape topics use \"category\"\n        const matches = (ev.objects || []).filter(o => o && (o.category || o.type) === rule.category);\n        const trigger = matches[0];\n        // Record only the cameras that see the objects; fall back to all rule cameras if unknown\n        const seen = [...new Set(matches.flatMap(o => o.visibility || []))].filter(c => rule.cameras.includes(c));\n        return {\n            active: count >= rule.minCount,\n            cameras: seen.length ? seen : rule.cameras,\n            details: {\n                scene: ev.scene_name,\n                region: ev.region_name,\n                trigger_object_id: trigger ? String(trigger.id) : undefined,\n                [rule.category + '_count']: count,\n            },\n        };\n    },\n};\n\nconst out = [];\nfor (const rule of RULES) {\n    const r = EVALUATORS[rule.type](rule, p);\n    if (r) out.push({ topic: 'event', event: rule.event, cameras: rule.cameras, activeCameras: r.cameras, rule, active: r.active, details: r.details });\n}\nreturn [out];\n",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 430,
+    "y": 100,
+    "wires": [
+      [
+        "ev_sessions"
+      ]
+    ]
+  },
+  {
+    "id": "ev_tick",
+    "type": "inject",
+    "z": "ev_rec_tab",
+    "name": "tick 1s",
+    "props": [
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "1",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "5",
+    "topic": "tick",
+    "x": 430,
+    "y": 180,
+    "wires": [
+      [
+        "ev_sessions"
+      ]
+    ]
+  },
+  {
+    "id": "ev_sessions",
+    "type": "function",
+    "z": "ev_rec_tab",
+    "name": "Recording Sessions",
+    "func": "// Per (event, camera) recording sessions; driven by \"Event Rules\" and a 1 s tick.\n// Emits Stream Manager requests; \"SM Response\" updates the state with the results.\nconst SM_URL = (env.get('SM_URL') || '').replace(/\\/+$/, '');\nif (!SM_URL) return null;\n\nconst STREAM_CHECK_OK_SEC = 10;\nconst STREAM_CHECK_PENDING_SEC = 2;\nconst PENDING_TIMEOUT_SEC = 20;\nconst CAMERAS = (env.get('SM_CAMERAS') || 'camera1,camera2,camera3,camera4').split(',').map(s => s.trim()).filter(Boolean);\n\nconst now = Date.now() / 1000;\nconst st = flow.get('ev_state') || { streams: {}, sessions: {}, nextStreamCheck: 0, cleaned: false };\nconst out = [];\nconst request = (method, path, payload, ctx) => {\n    const m = { method, url: SM_URL + path, smCtx: ctx };\n    if (payload !== undefined) {\n        m.payload = payload;\n        m.headers = { 'Content-Type': 'application/json' };\n    }\n    return m;\n};\n\nif (msg.topic === 'event') {\n    // Min dwell is measured per event: per-camera visibility changes would otherwise reset it\n    st.events = st.events || {};\n    const ev = st.events[msg.event] = st.events[msg.event] || { active: false };\n    if (msg.active && !ev.active) ev.since = now;\n    ev.active = msg.active;\n    for (const camera of msg.cameras) {\n        const key = msg.event + '|' + camera;\n        const s = st.sessions[key] = st.sessions[key] ||\n            { key, event: msg.event, camera, active: false, segment: 0, stopAttempts: 0 };\n        s.rule = msg.rule;\n        if (msg.active && msg.activeCameras.includes(camera)) {\n            if (!s.active) {\n                s.active = true;\n                s.activeSince = now;\n            }\n            s.details = msg.details;\n        } else if (s.active) {\n            s.active = false;\n            s.inactiveSince = now;\n        }\n    }\n}\n\nif (now >= st.nextStreamCheck) {\n    const allOk = CAMERAS.every(c => (st.streams[c] || {}).ok);\n    st.nextStreamCheck = now + (allOk ? STREAM_CHECK_OK_SEC : STREAM_CHECK_PENDING_SEC);\n    if (!st.cleaned) {\n        // Recordings left open by a previous Node-RED run would never be stopped otherwise\n        st.cleaned = true;\n        out.push(request('GET', '/records?state=recording&limit=100&metadata%5Bsource%5D=smart-intersection', undefined, { op: 'cleanup' }));\n    }\n    out.push(request('GET', '/streams', undefined, { op: 'streams' }));\n}\n\nfor (const s of Object.values(st.sessions)) {\n    if (s.pending) {\n        if (now - s.pendingAt < PENDING_TIMEOUT_SEC) continue;\n        s.pending = null;\n    }\n    const rule = s.rule;\n    if (s.recordingId) {\n        let reason = null;\n        if (!s.active && now - s.inactiveSince >= rule.postSec) reason = 'event ended';\n        else if (rule.maxSec > 0 && now - s.startedAt >= rule.maxSec) reason = 'max duration';\n        if (reason) {\n            s.pending = 'stop';\n            s.pendingAt = now;\n            out.push(request('POST', '/records/stop', { recording_id: s.recordingId }, { op: 'stop', key: s.key, reason }));\n        }\n        continue;\n    }\n    if (!s.active) {\n        s.segment = 0;\n        continue;\n    }\n    const stream = st.streams[s.camera];\n    if (!stream || !stream.ok || now < (s.retryAt || 0)) continue;\n    // A continuation after a max-duration split starts at once, without pre-event footage\n    const continuation = s.segment > 0;\n    const ev = (st.events || {})[s.event];\n    if (!continuation && (!ev || !ev.active || now - ev.since < rule.minDwellSec)) continue;\n    const body = {\n        stream_id: stream.id,\n        start_ts: new Date((continuation ? now : ev.since) * 1000).toISOString(),\n        metadata: Object.assign({ source: 'smart-intersection', event: s.event, camera: s.camera }, s.details, { segment: s.segment }),\n    };\n    if (!continuation && rule.preSec > 0) body.pre_event_duration = rule.preSec;\n    s.pending = 'start';\n    s.pendingAt = now;\n    out.push(request('POST', '/records/start', body, { op: 'start', key: s.key, body }));\n}\n\nflow.set('ev_state', st);\nreturn [out];\n",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 660,
+    "y": 140,
+    "wires": [
+      [
+        "ev_sm_http"
+      ]
+    ]
+  },
+  {
+    "id": "ev_sm_http",
+    "type": "http request",
+    "z": "ev_rec_tab",
+    "name": "Stream Manager API",
+    "method": "use",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 890,
+    "y": 140,
+    "wires": [
+      [
+        "ev_sm_response"
+      ]
+    ]
+  },
+  {
+    "id": "ev_sm_response",
+    "type": "function",
+    "z": "ev_rec_tab",
+    "name": "SM Response",
+    "func": "// Applies Stream Manager responses to the session state and sends any follow-up requests.\nconst SM_URL = (env.get('SM_URL') || '').replace(/\\/+$/, '');\nconst st = flow.get('ev_state');\nconst ctx = msg.smCtx;\nif (!SM_URL || !st || !ctx) return null;\n\nconst RETRY_BACKOFF_SEC = 5;\nconst MAX_STOP_ATTEMPTS = 5;\nconst CAMERAS = (env.get('SM_CAMERAS') || 'camera1,camera2,camera3,camera4').split(',').map(s => s.trim()).filter(Boolean);\nconst RTSP_URL_TEMPLATE = env.get('SM_RTSP_URL_TEMPLATE') || 'rtsp://rtsp-server:8554/{camera}';\nconst BUFFER_LENGTH = Number(env.get('SM_BUFFER_LENGTH') || 30);\n\nconst now = Date.now() / 1000;\nconst status = Number(msg.statusCode);\nconst ok = status >= 200 && status < 300;\nconst body = msg.payload && typeof msg.payload === 'object' ? msg.payload : {};\nconst errCode = body.error_code || String(msg.statusCode);\nconst errText = errCode + ': ' + (body.error_detail || (typeof msg.payload === 'string' ? msg.payload : ''));\nconst out = [];\nconst request = (method, path, payload, c) => {\n    const m = { method, url: SM_URL + path, smCtx: c };\n    if (payload !== undefined) {\n        m.payload = payload;\n        m.headers = { 'Content-Type': 'application/json' };\n    }\n    return m;\n};\nconst session = st.sessions[ctx.key];\n\nswitch (ctx.op) {\ncase 'streams':\n    if (!ok) {\n        node.warn('stream check failed: ' + errText);\n        break;\n    }\n    for (const camera of CAMERAS) {\n        const mine = (body.items || []).filter(i => i.sensor_id === camera);\n        for (const failed of mine.filter(i => i.state === 'failed')) {\n            node.warn(camera + ': stream ' + failed.stream_id + ' failed, re-registering');\n            out.push(request('DELETE', '/streams/' + failed.stream_id, undefined, { op: 'delete' }));\n        }\n        const match = mine.find(i => i.state !== 'failed');\n        st.streams[camera] = match ? { id: match.stream_id, ok: match.state === 'buffering' } : { id: null, ok: false };\n        if (!match) {\n            out.push(request('POST', '/streams', {\n                sensor_id: camera, source_uri: RTSP_URL_TEMPLATE.replace('{camera}', camera), buffer_length: BUFFER_LENGTH,\n            }, { op: 'register', camera }));\n        }\n    }\n    break;\ncase 'register':\n    if (ok) node.log(ctx.camera + ': registered stream ' + body.stream_id);\n    else if (errCode !== 'stream_exists') node.warn(ctx.camera + ': cannot register stream: ' + errText);\n    break;\ncase 'delete':\n    if (!ok) node.warn('cannot delete stream: ' + errText);\n    break;\ncase 'cleanup':\n    if (!ok) {\n        st.cleaned = false;\n        break;\n    }\n    for (const r of body.items || []) {\n        node.warn('stopping recording ' + r.recording_id + ' left open by a previous run');\n        out.push(request('POST', '/records/stop', { recording_id: r.recording_id }, { op: 'cleanup_stop' }));\n    }\n    break;\ncase 'start':\n    if (!session) break;\n    session.pending = null;\n    if (ok) {\n        session.recordingId = ((body.recordings || [])[0] || {}).recording_id;\n        session.startedAt = now;\n        session.stopAttempts = 0;\n        node.log(`${session.camera}: ${session.event} recording ${session.recordingId} started ` +\n            `(segment ${session.segment}, pre-event ${ctx.body.pre_event_duration || 0}s)`);\n    } else if (errCode === 'history_unavailable' && ctx.body.pre_event_duration) {\n        node.warn(session.camera + ': pre-event footage not in the buffer yet, recording without it');\n        const retry = Object.assign({}, ctx.body, { start_ts: new Date().toISOString() });\n        delete retry.pre_event_duration;\n        session.pending = 'start';\n        session.pendingAt = now;\n        out.push(request('POST', '/records/start', retry, { op: 'start', key: ctx.key, body: retry }));\n    } else {\n        if (errCode === 'stream_not_found') {\n            st.streams[session.camera] = { id: null, ok: false };\n            st.nextStreamCheck = 0;\n        }\n        session.retryAt = now + RETRY_BACKOFF_SEC;\n        node.error(`${session.camera}: cannot start ${session.event} recording: ${errText}`);\n    }\n    break;\ncase 'stop': {\n    if (!session) break;\n    session.pending = null;\n    const final = ok || ['recording_not_found', 'record_not_ready', 'history_unavailable'].includes(errCode);\n    if (!final && ++session.stopAttempts < MAX_STOP_ATTEMPTS) {\n        node.warn(`${session.camera}: stop of ${session.recordingId} failed (${errText}), will retry`);\n        break;\n    }\n    if (ok) node.log(`${session.camera}: ${session.event} recording ${session.recordingId} stopped (${ctx.reason})`);\n    else node.error(`${session.camera}: dropping recording ${session.recordingId}: ${errText}`);\n    session.recordingId = null;\n    session.stopAttempts = 0;\n    session.segment = ctx.reason === 'max duration' ? session.segment + 1 : 0;\n    break;\n}\n}\n\nflow.set('ev_state', st);\nreturn [out];\n",
+    "outputs": 1,
+    "timeout": "",
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 890,
+    "y": 240,
+    "wires": [
+      [
+        "ev_sm_http"
+      ]
+    ]
   }
 ]
