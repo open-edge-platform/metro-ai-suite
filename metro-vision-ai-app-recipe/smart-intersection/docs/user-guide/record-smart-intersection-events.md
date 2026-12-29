@@ -76,7 +76,7 @@ Edit the values in the `.env` file in the `metro-vision-ai-app-recipe` directory
 |----------|---------|-------------|
 | `JAYWALK_REGION` | `NOPED` | SceneScape region that triggers recording. |
 | `JAYWALK_MIN_DWELL_SEC` | `1` | Seconds a pedestrian must be in the region before recording starts. Filters out short false detections. |
-| `JAYWALK_CAMERAS` | all four | Cameras that may record, used when the events carry no `visibility`. |
+| `JAYWALK_CAMERAS` | all four | Cameras that may record. Of these, only the ones that see the pedestrian record; all of them record when the events carry no `visibility`. |
 | `PRE_EVENT_DURATION` | `5` | Seconds of footage kept before the event started. Must not exceed `SM_BUFFER_LENGTH`. |
 | `POST_EVENT_DURATION` | `3` | Seconds recorded after the last pedestrian leaves. |
 | `MAX_RECORD_DURATION` | `300` | Length at which a recording is split into a new segment. `0` means no limit. |
@@ -87,8 +87,9 @@ Edit the values in the `.env` file in the `metro-vision-ai-app-recipe` directory
 
 - **Stream requirements.** Stream Manager accepts only RTSP or RTSPS streams with one H.264 or
   H.265 video track, regular keyframes, NTP-based timestamps and no credentials in the URL.
-- **Event source.** Recording depends on the SceneScape region events. If they stop during an
-  event, the recording stays open until `MAX_RECORD_DURATION`.
+- **Event source.** Recording depends on the SceneScape region events. If they stop for
+  3 seconds during an event, the event is treated as ended and its recordings are stopped.
+  Recording starts again, as a new event, when the region events resume.
 - **No authentication.** Stream Manager has no authentication or TLS and is only reachable
   inside the Docker network.
 - **Resources.** Allow about 1 GB of shared memory and about one more CPU core for re-encoding

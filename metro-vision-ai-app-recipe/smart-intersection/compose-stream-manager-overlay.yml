@@ -62,7 +62,7 @@ services:
       -f rtsp -rtsp_transport tcp rtsp://rtsp-server:8554/camera4
 
   stream-manager:
-    image: ${STREAM_MANAGER_IMAGE:-intel/stream-manager:latest}
+    image: ${STREAM_MANAGER_IMAGE:-intel/stream-manager:2026.3.0}
     container_name: stream-manager
     # Stream Manager buffers the rolling stream history in /dev/shm (Docker's default is 64 MB)
     shm_size: ${STREAM_MANAGER_SHM_SIZE:-1g}
