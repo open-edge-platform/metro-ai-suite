@@ -11,6 +11,7 @@ This section collects guides for the Loitering Detection sample application.
 - [View Telemetry Data](./how-to-guides/view-telemetry-data.md)
 - [View System Performance Dashboard](./how-to-guides/system-performance-dashboard.md)
 - [Benchmark Performance](./how-to-guides/benchmark.md)
+- [Memory Usage](./how-to-guides/memory-usage.md)
 
 <!--hide_directive
 :::{toctree}
@@ -26,6 +27,7 @@ This section collects guides for the Loitering Detection sample application.
 ./how-to-guides/view-telemetry-data
 ./how-to-guides/system-performance-dashboard
 ./how-to-guides/benchmark
+./how-to-guides/memory-usage
  GPU and NPU Stream Density Benchmark <./how-to-guides/gpu-npu-stream-density-benchmark>
 
 :::

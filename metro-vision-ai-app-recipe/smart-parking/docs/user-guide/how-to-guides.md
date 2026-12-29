@@ -9,6 +9,7 @@ This section collects guides for the Smart Parking sample application.
 - [View System Performance Dashboard](./how-to-guides/system-performance-dashboard.md)
 - [Benchmark](./how-to-guides/benchmark.md)
 - [GPU and NPU Stream Density Benchmark](./how-to-guides/gpu-npu-stream-density-benchmark.md)
+- [Memory Usage](./how-to-guides/memory-usage.md)
 
 <!--hide_directive
 :::{toctree}
@@ -22,6 +23,7 @@ This section collects guides for the Smart Parking sample application.
 ./how-to-guides/system-performance-dashboard
 ./how-to-guides/benchmark
 ./how-to-guides/gpu-npu-stream-density-benchmark
+./how-to-guides/memory-usage
 
 :::
 hide_directive-->
