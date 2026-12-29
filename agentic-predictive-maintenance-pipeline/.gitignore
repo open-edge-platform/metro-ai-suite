@@ -11,6 +11,7 @@ apps/pipeline-defect-detection/models/*
 !apps/pipeline-defect-detection/models/pipeline-defect-detection.json
 !apps/pipeline-defect-detection/models/pipeline-defect-detection.json.license
 apps/gas-detection-multimodal/models/*
+apps/power-transmission-inspection/models/
 
 # Large sample media (downloaded/generated locally, not committed)
 apps/*/resources/videos/*.mp4

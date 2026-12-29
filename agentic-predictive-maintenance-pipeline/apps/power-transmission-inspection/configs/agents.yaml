@@ -1,0 +1,37 @@
+# SPDX-FileCopyrightText: (C) 2026 Intel Corporation
+# SPDX-License-Identifier: Apache-2.0
+
+use_case_id: power-transmission-inspection
+
+# Agent configuration for power transmission line insulator inspection
+analysis:
+  min_confidence: 0.45    # same value as the gvadetect threshold
+  max_detections_per_run: 500
+
+policy:
+  # Labels emitted by the DL Streamer model
+  defect_classes:
+    - broken
+    - dirty-flashed
+    - missing-disc
+  # Demonstration review threshold, not a calibrated asset-severity estimate.
+  alert_threshold: 0.5
+  critical_classes:
+    - missing-disc
+  # Review order used in LLM mode
+  priority_thresholds:
+    critical:
+      min_avg_confidence: 0.5
+      classes:
+        - missing-disc
+    medium:
+      min_avg_confidence: 0.5
+      classes:
+        - broken
+    low:
+      min_avg_confidence: 0.5
+      classes:
+        - dirty-flashed
+
+evidence:
+  retention_frames: 1000    # keep evidence for last N frames

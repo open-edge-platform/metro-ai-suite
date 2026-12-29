@@ -85,9 +85,10 @@ $(foreach component,$(COMPONENTS),$(eval $(call BUILD_COMPONENT,$(component))))
 test: test-use-cases test-data-prep $(addprefix test-, $(TEST_COMPONENTS))  ## Run all unit tests
 
 .PHONY: test-use-cases
-test-use-cases:  ## Test detector download and gas classifier preparation
+test-use-cases:  ## Test use-case model and data preparation
 	python$(PYTHON_VERSION) -m unittest discover -s apps/pipeline-defect-detection/tests -v
 	python$(PYTHON_VERSION) -m unittest discover -s apps/gas-detection-multimodal/tests -v
+	python$(PYTHON_VERSION) -m unittest discover -s apps/power-transmission-inspection/tests -v
 
 .PHONY: test-data-prep
 test-data-prep:  ## Test dataset download and preparation helpers

@@ -1,0 +1,22 @@
+{
+  "thresholds": {
+    "missing-disc": {
+      "alert_above": 0.5,
+      "description": "Candidate missing disc in the insulator string; prioritize qualified review"
+    },
+    "broken": {
+      "alert_above": 0.5,
+      "description": "Candidate broken disc; qualified human review required"
+    },
+    "dirty-flashed": {
+      "alert_above": 0.5,
+      "description": "Candidate contamination or flashover mark; low model recall, human review required"
+    }
+  },
+  "actions": {
+    "missing-disc": "SCHEDULE_MAINTENANCE",
+    "broken": "SCHEDULE_MAINTENANCE",
+    "dirty-flashed": "MONITOR"
+  },
+  "default_action": "MONITOR"
+}

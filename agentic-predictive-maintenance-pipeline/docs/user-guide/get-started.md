@@ -70,6 +70,9 @@ agentic-predictive-maintenance-pipeline/
 > `apps/*/.env_<use-case>` file (for example, `--use-case gas-detection` resolves to
 > `apps/gas-detection-multimodal/.env_gas-detection`). Steps 3–6 below show the
 > gas-detection alternative wherever it differs.
+>
+> The `power-transmission-inspection` use case has its own model and data preparation steps. Follow its
+> [README](../../apps/power-transmission-inspection/README.md) instead of Steps 3–5.
 
 ## Step 1 — Clone the Repository
 
