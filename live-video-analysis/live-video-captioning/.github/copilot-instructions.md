@@ -53,8 +53,9 @@ prefix. Core services (see `compose.yaml`):
 - **mediamtx** / **coturn** — WebRTC media + TURN for live video in the UI.
 - **metrics-manager** — metrics manager.
 - **multimodal-embedding-serving**, **vdms-vector-db**,
-  **live-video-captioning-rag** — embedding, vector DB, and RAG (EMBEDDING
-  profile only; harmless "variable is not set" warnings appear when disabled).
+  **live-video-captioning-rag** — embedding, vector DB, and RAG chat. Gated
+  behind the `rag` Compose profile (`docker compose --profile rag up -d`, or
+  set `COMPOSE_PROFILES=rag` in `.env`); not started by default.
 
 ### Real API (do not trust stale route docs elsewhere)
 
@@ -74,15 +75,15 @@ Video sources must be `rtsp://` or `/dev/videoN`; the API rejects `file://`.
 |---|---|
 | `compose.yaml` | Docker Compose orchestration for all services. |
 | `config.json` | Application/pipeline configuration. |
-| `app/` | FastAPI application package (backend + UI + tests). |
-| `app/main.py` | App entry point: router registration, UI mount, lifespan. |
-| `app/backend/config.py` | Environment configuration and defaults. |
-| `app/backend/state.py` | Global run state (`RUNS`). |
-| `app/backend/routes/` | FastAPI route handlers (all under `/api`). |
-| `app/backend/services/` | MQTT, HTTP client, discovery, pipeline health. |
-| `app/tests/` | pytest suite (`conftest.py` + `test_*.py`). |
-| `app/ui/` | Frontend static files served at `/`. |
-| `charts/` | Helm chart + subcharts for Kubernetes. |
+| `video-caption/` | FastAPI application package (backend + UI + tests). |
+| `video-caption/main.py` | App entry point: router registration, UI mount, lifespan. |
+| `video-caption/backend/config.py` | Environment configuration and defaults. |
+| `video-caption/backend/state.py` | Global run state (`RUNS`). |
+| `video-caption/backend/routes/` | FastAPI route handlers (all under `/api`). |
+| `video-caption/backend/services/` | MQTT, HTTP client, discovery, pipeline health. |
+| `video-caption/tests/` | pytest suite (`conftest.py` + `test_*.py`). |
+| `video-caption/ui/` | Frontend static files served at `/`. |
+| `rag/` | RAG FastAPI application package (backend + UI + tests). |
 | `scripts/` | `setup_env.sh`, `setup_proxy_rtsp.sh`, `setup.sh`, `setup_embeddings.sh`. |
 | `model_download_scripts/` | `download_models.sh` model helper. |
 | `pipeline_server_patches/` | Patches applied to the pipeline server image. |
@@ -91,15 +92,15 @@ Video sources must be `rtsp://` or `/dev/videoN`; the API rejects `file://`.
 
 ## Tech Stack
 
-Python >=3.12 + FastAPI/Uvicorn (backend, deps in `app/uv.lock`, managed with
+Python >=3.12 + FastAPI/Uvicorn (backend, deps in `video-caption/uv.lock`, managed with
 uv), paho-mqtt for MQTT, OpenVINO Vision Language Models (InternVL, MiniCPM) for
 inference, DL Streamer for the media pipeline, vanilla JS + SSE + WebRTC for the
-dashboard, Docker Compose for local deploy and Helm for Kubernetes.
+dashboard, Docker Compose for local deploy.
 
 ## Conventions
 
 - Run repo-local commands from the **repository root** unless a skill says
-  otherwise; run the test suite from `app/`.
+  otherwise; run the test suite from `video-caption/`.
 - Every new source/config/doc file carries the SPDX header used across the repo
   (`SPDX-FileCopyrightText: (C) 2026 Intel Corporation` / `Apache-2.0`).
 - Target the dashboard port (`4173`) and the `/api/...` prefix; do not hit

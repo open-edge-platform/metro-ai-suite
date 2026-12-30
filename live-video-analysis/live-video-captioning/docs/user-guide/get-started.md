@@ -66,14 +66,17 @@ This script sets these important values:
 
 ### 3. Download Models (one-time)
 
-Download a VLM model that is required to generate captions. For default CPU example:
+Download a pre-converted OpenVINO VLM model that is required to generate captions. For default CPU example:
 
 ```bash
 ./model_download_scripts/download_models.sh \
-  --model OpenGVLab/InternVL2-1B \
-  --type vlm \
-  --weight-format int8
+  --model OpenVINO/InternVL2-1B-int8-ov \
+  --type vlm
 ```
+
+> Browse available pre-converted OpenVINO VLMs in the [Visual Language Models collection on Hugging Face](https://huggingface.co/collections/OpenVINO/visual-language-models).
+>
+> For models optimized to run on NPU, see the [VLMs for NPU collection on Hugging Face](https://huggingface.co/collections/OpenVINO/vlms-optimized-for-npu). Look for the model with `-int4-cw` suffix.
 
 #### Gated Hugging Face models
 
@@ -89,16 +92,12 @@ By default the model is converted on CPU. To explicitly set the device:
 
 ```bash
 ./model_download_scripts/download_models.sh \
-  --model <vlm-model-of-choice-from-huggingface> \
+  --model <vlm-model-from-huggingface> \
   --type vlm \
-  --weight-format int8 \
   --device <CPU|GPU|NPU>
 ```
 
-> [!NOTE]
-> NPU currently requires `int4` quantization for VLM conversion. If you pass `--device NPU` with `int8` or `fp16`, the script automatically overrides it to `int4`.
-
-See [Model Preparation](./get-started/model-preparation.md) for detailed usage.
+> See [Model Preparation](./get-started/model-preparation.md) for detailed usage.
 
 ### 4. Customize your deployment (Optional)
 
@@ -127,11 +126,13 @@ DEFAULT_RTSP_URL=rtsp://192.168.1.10:8554/stream
 
 #### Enable Alert Mode
 
-Set `ALERT_MODE=true` to activate alert-style visual highlighting. After starting the application, define keyword rules directly in the **Alert Rules** panel on the dashboard. See [Enable Alert Mode](./how-to-guides/enable-alert-mode.md) for full details.
+Set `ALERT_MODE=true` to activate alert-style visual highlighting. After starting the application, define keyword rules directly in the **Alert Rules** panel on the dashboard.
 
 ```bash
 ALERT_MODE=true
 ```
+
+See [Enable Alert Mode](./how-to-guides/enable-alert-mode.md) for full details.
 
 #### Enable Object Detection
 
@@ -149,7 +150,29 @@ Download a detection model. For example:
 
 This places the model under `ov_detection_models/`.
 
-See [Configure Object Detection Pipeline](./how-to-guides/configure-object-detection-pipeline.md) for full details.
+See [Enable Object Detection Pipeline](./how-to-guides/enable-object-detection-pipeline.md) for full details.
+
+#### Enable RAG Chatbot
+
+Set `COMPOSE_PROFILES=rag` and `ENABLE_RAG=true` to activate the Retrieval-Augmented Generation (RAG) feature to build knowledge bases from stream captions then use them for user query responses.
+
+```bash
+COMPOSE_PROFILES=rag
+ENABLE_RAG=true
+```
+
+Download a pre-converted OpenVINO large language model for the RAG question answering. For example:
+
+```bash
+./model_download_scripts/download_models.sh \
+  --model OpenVINO/Phi-3.5-mini-instruct-int8-ov \
+  --type llm \
+  --device CPU
+```
+
+This places the model under `llm_models/`.
+
+See [Enable RAG Chatbot](./how-to-guides/enable-rag-chatbot.md) for full details.
 
 ### 5. Start the application
 
@@ -193,7 +216,6 @@ docker compose down
 ## Advanced paths
 
 - [Build from Source](./get-started/build-from-source.md)
-- [Deploy with Helm](./get-started/deploy-with-helm.md)
 - [Run Unit Tests](./get-started/run-unit-tests.md)
 - [API Reference](./api-reference.md)
 - [Known Issues](./known-issues.md)
@@ -205,7 +227,6 @@ docker compose down
 ./get-started/system-requirements.md
 ./get-started/model-preparation.md
 ./get-started/build-from-source.md
-./get-started/deploy-with-helm.md
 ./get-started/simulated-rtsp-stream-guide.md
 ./get-started/run-unit-tests.md
 

@@ -29,7 +29,7 @@
     {
       "name": "lvc-test",
       "path": ".github/skills/lvc-test/SKILL.md",
-      "description": "Run the LVC backend unit test suite with pytest from app/ and check coverage (>= 80%).",
+      "description": "Run the LVC backend unit test suite with pytest from video-caption/ and check coverage (>= 80%).",
       "triggers": [
         "run the tests",
         "test the backend",
@@ -38,7 +38,7 @@
         "verify backend changes"
       ],
       "requires": [
-        "app/",
+        "video-caption/",
         "pytest"
       ]
     }

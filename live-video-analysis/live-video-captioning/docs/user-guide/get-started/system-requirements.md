@@ -34,10 +34,12 @@ Default ports (configurable via `.env`):
 
 ## Model Requirements
 
-Models directory must be present under `ov_models/` and include OpenVINO IR artifacts (for example):
+Vision Language Models (VLMs) and their corresponding OpenVINO™ Intermediate Representation (IR) artifacts must be present in the `ov_models/` directory. For example:
 
 - `openvino_language_model.xml`
 - `openvino_vision_embeddings_model.xml`
+
+> [OPTIONAL] The same applies to Large Language Models (LLMs) and their IR artifacts when RAG is enabled.
 
 ## Validation
 

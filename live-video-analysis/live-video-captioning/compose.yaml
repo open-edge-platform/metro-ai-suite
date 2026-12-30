@@ -23,7 +23,7 @@ services:
       - app_network
 
   dlstreamer-pipeline-server:
-    image: intel/dlstreamer-pipeline-server:2026.2.0-ubuntu24
+    image: intel/dlstreamer-pipeline-server:2026.3.0-ubuntu24
     hostname: dlstreamer-pipeline-server
     container_name: dlstreamer-pipeline-server
     read_only: false
@@ -78,7 +78,9 @@ services:
       - "/tmp:/tmp"
       - ./ov_models:/home/pipeline-server/models
       - ./ov_detection_models:/home/pipeline-server/detection_models
-      - ./user_scripts/:/home/pipeline-server/gvapython/publisher/
+      # Mounted the custom Python GStreamer plugins directory into the container
+      # auto-discovers custom python plugins without needing a custom GST_PLUGIN_PATH
+      - ./user_scripts/python:/opt/intel/dlstreamer/gstreamer/lib/gstreamer-1.0/python
       - ./config.json:/home/pipeline-server/config.json:ro
     group_add:
       # render group ID for ubuntu 20.04 host OS
@@ -159,13 +161,13 @@ services:
   video-caption-service:
     image: ${REGISTRY:-}video-caption-service:${TAG:-latest}
     build:
-      context: ./app
+      context: ./video-caption
       args:
         COPYLEFT_SOURCES: ${COPYLEFT_SOURCES:-false}
     container_name: video-caption-service
     environment:
-      - no_proxy=localhost,127.0.0.1,mediamtx,coturn,dlstreamer-pipeline-server,video-caption-service,metrics-manager,mqtt-broker,${no_proxy}
-      - NO_PROXY=localhost,127.0.0.1,mediamtx,coturn,dlstreamer-pipeline-server,video-caption-service,metrics-manager,mqtt-broker,${NO_PROXY:-}
+      - no_proxy=localhost,127.0.0.1,mediamtx,coturn,dlstreamer-pipeline-server,video-caption-service,metrics-manager,mqtt-broker,vdms-vector-db,multimodal-embedding-serving,live-video-captioning-rag,${no_proxy}
+      - NO_PROXY=localhost,127.0.0.1,mediamtx,coturn,dlstreamer-pipeline-server,video-caption-service,metrics-manager,mqtt-broker,vdms-vector-db,multimodal-embedding-serving,live-video-captioning-rag,${NO_PROXY:-}
       - http_proxy=$http_proxy
       - HTTP_PROXY=$http_proxy
       - https_proxy=$https_proxy
@@ -188,6 +190,10 @@ services:
       # NPU-specific token length controls for static-shape LLM pipelines.
       - NPU_MAX_PROMPT_LENGTH=${NPU_MAX_PROMPT_LENGTH:-1024}
       - NPU_MIN_RESPONSE_LENGTH=${NPU_MIN_RESPONSE_LENGTH:-128}
+      # Chat/RAG integration. These only matter when the `rag` profile is
+      # also running `live-video-captioning-rag`; harmless otherwise.
+      - ENABLE_RAG=${ENABLE_RAG:-false}
+      - LIVE_VIDEO_RAG_HOST_PORT=${LIVE_VIDEO_RAG_HOST_PORT:-4172}
     device_cgroup_rules:
       # Broad access to USB devices is required to support a wide range of USB cameras.
       - 'c 189:* rmw'
@@ -213,6 +219,139 @@ services:
         condition: service_started
       metrics-manager:
         condition: service_healthy
+      # Optional: in rag profile, wait for RAG backend health before starting the dashboard service.
+      # Without rag profile, this service is not required.
+      live-video-captioning-rag:
+        condition: service_healthy
+        required: false
+    networks:
+      - app_network
+
+  # --- RAG stack (opt-in). Adds chat/embeddings on top of video-caption-service.
+  # Enable by setting COMPOSE_PROFILES=rag in .env, or pass --profile rag
+  # per-invocation (docker compose --profile rag up -d).
+  live-video-captioning-rag:
+    image: ${REGISTRY:-}live-video-captioning-rag:${TAG:-latest}
+    build:
+      context: ./rag
+      args:
+        COPYLEFT_SOURCES: ${COPYLEFT_SOURCES:-false}
+    profiles: [ "rag" ]
+    container_name: live-video-captioning-rag
+    environment:
+      http_proxy: ${http_proxy}
+      HTTP_PROXY: ${http_proxy}
+      https_proxy: ${https_proxy}
+      HTTPS_PROXY: ${https_proxy}
+      no_proxy: localhost,127.0.0.1,multimodal-embedding-serving,vdms-vector-db,video-caption-service,live-video-captioning-rag,${no_proxy}
+      NO_PROXY: localhost,127.0.0.1,multimodal-embedding-serving,vdms-vector-db,video-caption-service,live-video-captioning-rag,${NO_PROXY:-}
+      LLM_MODEL_ID: ${LLM_MODEL_ID}
+      LLM_DEVICE: ${LLM_DEVICE}
+      MAX_TOKENS: ${MAX_TOKENS:-1024}
+      TOP_K: ${TOP_K:-1}
+      SCORE_THRESHOLD: ${SCORE_THRESHOLD:-0.3}
+      MAX_PROMPT_LEN: ${MAX_PROMPT_LEN:-1024}
+      # EMBEDDING
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL_NAME}
+      EMBEDDING_HOST: ${EMBEDDING_HOST:-multimodal-embedding-serving}
+      EMBEDDING_HOST_PORT: ${EMBEDDING_HOST_PORT:-8000}
+      # VDMS
+      VDMS_HOST: ${VDMS_HOST}
+      VDMS_PORT: ${VDMS_PORT:-55555}
+    ports:
+      - ${LIVE_VIDEO_RAG_HOST_PORT:-4172}:4172
+    devices:
+      - "/dev/dri:/dev/dri"
+      - "${NPU_DEVICE_PATH:-/dev/null}:${NPU_DEVICE_PATH:-/dev/null}"
+    group_add:
+      - ${USER_GROUP_ID:-1000}
+      # render group ID for ubuntu 20.04 host OS
+      - "109"
+      # render group ID for ubuntu 22.04 host OS
+      - "110"
+      # render group ID for ubuntu 24.04 host OS
+      - "992"
+      # render group ID for ubuntu 26.04 host OS
+      - "990"
+    volumes:
+      - "${MODEL_CACHE_PATH:-/tmp/model_cache}:/tmp/model_cache"
+    healthcheck:
+      test: [ "CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:4172/api/health', timeout=8)" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    depends_on:
+      multimodal-embedding-serving:
+        condition: service_started
+      vdms-vector-db:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - app_network
+
+  multimodal-embedding-serving:
+    image: ${REGISTRY:-}multimodal-embedding-serving:${TAG:-latest}
+    profiles: [ "rag" ]
+    container_name: multimodal-embedding-serving
+    ports:
+      - '${EMBEDDING_SERVER_PORT:-9777}:8000'
+    ipc: host
+    environment:
+      no_proxy: localhost,127.0.0.1,mediamtx,coturn,dlstreamer-pipeline-server,video-caption-service,metrics-manager,mqtt-broker,vdms-vector-db,multimodal-embedding-serving,${no_proxy}
+      no_proxy_env: localhost,127.0.0.1,mediamtx,coturn,dlstreamer-pipeline-server,video-caption-service,metrics-manager,mqtt-broker,vdms-vector-db,multimodal-embedding-serving,${no_proxy}
+      http_proxy: ${http_proxy}
+      https_proxy: ${https_proxy}
+      EMBEDDING_MODEL_NAME: ${EMBEDDING_MODEL_NAME}
+      EMBEDDING_DEVICE: ${EMBEDDING_DEVICE}
+      EMBEDDING_USE_OV: ${EMBEDDING_USE_OV}
+      EMBEDDING_OV_MODELS_DIR: ${EMBEDDING_OV_MODELS_DIR:-/app/ov_models}
+      OV_PERFORMANCE_MODE: ${OV_PERFORMANCE_MODE:-LATENCY}
+      # QwenText static-shape compilation (NPU). Passed through empty when
+      # unset so the handler applies its own defaults; see
+      # docs/user-guide/qwentext-on-npu.md.
+      EMBEDDING_STATIC_SEQ_LEN: ${EMBEDDING_STATIC_SEQ_LEN:-}
+      # QwenText long-text chunking (NPU only)
+      EMBEDDING_CHUNK_LONG_TEXT: ${EMBEDDING_CHUNK_LONG_TEXT:-}
+    devices:
+      - /dev/dri:/dev/dri
+      - ${NPU_DEVICE_PATH:-/dev/null}:${NPU_DEVICE_PATH:-/dev/null}
+    group_add:
+      - ${USER_GROUP_ID:-1000}
+      - ${VIDEO_GROUP_ID:-44}
+      - ${RENDER_GROUP_ID:-1002}
+    restart: unless-stopped
+    healthcheck:
+      test: [ "CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health').getcode()==200 else 1)" ]
+      interval: 10s
+      timeout: 10s
+      retries: 40
+      start_period: 5s
+    networks:
+      - app_network
+    volumes:
+      - ov-models:/home/appuser/.cache/huggingface
+      - ov-models:${EMBEDDING_OV_MODELS_DIR:-/app/ov_models}
+
+  vdms-vector-db:
+    image: intellabs/vdms:v2.11.0
+    profiles: [ "rag" ]
+    container_name: vdms-vector-db
+    ipc: host
+    environment:
+      - no_proxy=localhost,127.0.0.1,mediamtx,coturn,dlstreamer-pipeline-server,video-caption-service,metrics-manager,mqtt-broker,vdms-vector-db,multimodal-embedding-serving,live-video-captioning-rag,${no_proxy}
+      - no_proxy_env=localhost,127.0.0.1,mediamtx,coturn,dlstreamer-pipeline-server,video-caption-service,metrics-manager,mqtt-broker,vdms-vector-db,multimodal-embedding-serving,live-video-captioning-rag,${no_proxy}
+      - http_proxy=${http_proxy}
+      - https_proxy=${https_proxy}
+      - OVERRIDE_db_root_path=/db
+      - OVERRIDE_images_path=/db/images
+      - OVERRIDE_descriptors_path=/db/descriptors
+      - OVERRIDE_blobs_path=/db/blobs
+      - OVERRIDE_pmgd_path=/db/graph
+    ports:
+      - '${VDMS_PORT:-55555}:55555'
+    volumes:
+      - vdms-db:/db
     networks:
       - app_network
 
@@ -264,6 +403,10 @@ volumes:
     driver_opts:
       type: tmpfs
       device: tmpfs
+  ov-models:
+    driver: local
+  vdms-db:
+    driver: local
 
 networks:
   app_network:

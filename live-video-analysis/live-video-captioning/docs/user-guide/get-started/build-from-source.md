@@ -23,3 +23,16 @@ To build the Docker image for `Live Video Captioning` application, follow these 
       ```bash
       docker compose build
       ```
+
+      This builds the default services only.
+
+4. [Optional] To also build the RAG service (`live-video-captioning-rag`), either set
+   `COMPOSE_PROFILES=rag` in `.env` or pass `--profile rag` on the command line, then build again:
+
+      ```bash
+      # add 'COMPOSE_PROFILES=rag` in `.env`, then run
+      docker compose build
+
+      # or use the profile flag directly
+      docker compose --profile rag build
+      ```

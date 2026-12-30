@@ -1,6 +1,6 @@
 # Model Preparation
 
-Live Video Captioning needs at least one Vision Language Model (VLM) in `ov_models/`. Object detection is optional and uses models in `ov_detection_models/`.
+Live Video Captioning needs at least one Vision Language Model (VLM) in `ov_models/`. Object detection uses models in `ov_detection_models/`. Large Language Models (LLMs) are also supported and stored in `ov_llm_models/`.
 
 The provided helper uses the ephemeral model-download container flow from the [Model Download project](https://docs.openedgeplatform.intel.com/dev/edge-ai-libraries/model-download/index.html) in Open Edge Platform. It starts a temporary container, downloads or converts the model, writes the files to this repository, and removes the container when finished. No separate model-download setup is required.
 
@@ -15,27 +15,49 @@ The provided helper uses the ephemeral model-download container flow from the [M
   export HUGGINGFACEHUB_API_TOKEN=<your-huggingface-token>
   ```
 
+## Pre-converted OpenVINO Models
+
+Pre-converted OpenVINO models (names matching `OpenVINO/*-ov`) skip local conversion and download as-is. Browse available models by type:
+
+- **VLM**: [Visual Language Models collection](https://huggingface.co/collections/OpenVINO/visual-language-models) on Hugging Face. For NPU, see the [VLMs for NPU collection](https://huggingface.co/collections/OpenVINO/vlms-optimized-for-npu) and look for models with the `-int4-cw` suffix.
+- **LLM**: [Large Language Models collection](https://huggingface.co/collections/OpenVINO/llm) on Hugging Face. For NPU, see the [LLMs for NPU collection](https://huggingface.co/collections/OpenVINO/llms-optimized-for-npu) and look for models with the `-int4-cw` suffix.
+
 ## Usage
 
-Use the helper script with the following arguments:
+The helper script supports two ways to obtain a `vlm`/`llm` model:
+- downloading a pre-converted OpenVINO model as-is,
+- or downloading a base model and converting it locally.
+
+**Pre-converted OpenVINO model** (name matches `OpenVINO/*-ov`, no conversion, `--weight-format` not needed):
+
+```bash
+./model_download_scripts/download_models.sh \
+  --model <openvino-model-id-ending-in--ov> \
+  --type <vlm|llm> \
+  --device <CPU|GPU|NPU>
+```
+
+**Base model** (converted to OpenVINO IR locally):
 
 ```bash
 ./model_download_scripts/download_models.sh \
   --model <huggingface-model-id> \
-  --type <vlm|vision> \
+  --type <vlm|vision|llm> \
   --weight-format <int4|int8|fp16> \
   --device <CPU|GPU|NPU>
 ```
 
 **Parameters:**
-- `--model`: Hugging Face model identifier (for example, `OpenGVLab/InternVL2-1B`).
-- `--type`: Model category. Use `vlm` for Vision Language Models, `vision` for object-detection models.
-- `--weight-format`: Precision/quantization format. Supported values are `int4`, `int8`, and `fp16`.
+- `--model`: Hugging Face model identifier. For `vlm`/`llm`, this can be either:
+  - A base model (for example, `OpenGVLab/InternVL2-1B`), which is converted to OpenVINO IR locally using `--weight-format` and `--device`.
+  - A pre-converted OpenVINO model whose name matches `OpenVINO/*-ov` (for example, `OpenVINO/InternVL2-1B-int8-ov`), which is downloaded as-is with no local conversion.
+- `--type`: Model category. Use `vlm` for Vision Language Models, `vision` for object-detection models, `llm` for Large Language Models.
+- `--weight-format`: Precision/quantization format for base model conversion. Supported values are `int4`, `int8`, and `fp16`. Ignored for pre-converted OpenVINO models (`OpenVINO/*-ov`), since their precision is fixed by the model name.
 - `--device`: Target conversion device (for example, `CPU`, `GPU` or `NPU`, depending on host support).
 
 **Weight format options:**
 
-Supported weight formats are `int4`, `int8`, and `fp16`. The default is `int8`.
+Supported weight formats are `int4`, `int8`, and `fp16`. The default is `int8`. This option only applies to base models; pre-converted OpenVINO models ignore it.
 
 | Format | Memory use | Accuracy | When to use |
 |--------|-----------|----------|-------------|
@@ -46,6 +68,25 @@ Supported weight formats are `int4`, `int8`, and `fp16`. The default is `int8`.
 ## Download a VLM model
 
 You can use the following commands to run conversion for the desired target device. The corresponding models are generated under `ov_models/`.
+
+### Pre-converted OpenVINO models (recommended)
+
+Pre-converted OpenVINO models (names matching `OpenVINO/*-ov`) are downloaded as-is, so there is no `--weight-format` to set and no local conversion step:
+
+```bash
+./model_download_scripts/download_models.sh \
+  --model OpenVINO/InternVL2-1B-int8-ov \
+  --type vlm \
+  --device CPU
+```
+
+> See [Pre-converted OpenVINO Models](#pre-converted-openvino-models) above for the list of available VLMs.
+
+### Base models (local conversion)
+
+For the models that does not have a pre-converted OpenVINO version available, you can provide the base model and convert it locally. This may highly depend on the OVMS release support. You may update/pin the `OVMS_RELEASE_TAG` in `.env` accordingly.
+
+For example:
 
 - For CPU:
 
@@ -130,7 +171,6 @@ The following VLM models are validated in Live Video Captioning.
 >   at runtime. If you test newer stacks, you can try weekly images from
 >   [Docker Hub](https://hub.docker.com/r/intel/dlstreamer/tags) by updating
 >   [compose.yaml](https://github.com/open-edge-platform/metro-ai-suite/blob/main/live-video-analysis/live-video-captioning/compose.yaml)
->   or Helm chart [values.yaml](https://github.com/open-edge-platform/metro-ai-suite/blob/main/live-video-analysis/live-video-captioning/charts/subcharts/dlstreamer-pipeline-server/values.yaml).
 >   Weekly images may include stability issues.
 >   This guide is written for the current stable DL Streamer release and its
 >   matching stable OpenVINO release.
@@ -151,8 +191,40 @@ Then enable detection in `.env`:
 ENABLE_DETECTION_PIPELINE=true
 ```
 
+## Optional: Download an LLM Model for RAG
+
+Download an LLM model only if you plan to enable the RAG. Using a pre-converted OpenVINO model (no `--weight-format` needed):
+
+```bash
+./model_download_scripts/download_models.sh \
+  --model OpenVINO/Phi-3.5-mini-instruct-int8-ov \
+  --type llm \
+  --device CPU
+```
+
+> See [Pre-converted OpenVINO Models](#pre-converted-openvino-models) above for the list of available LLMs.
+
+Or a base model with local conversion:
+
+```bash
+./model_download_scripts/download_models.sh \
+  --model microsoft/Phi-3.5-mini-instruct \
+  --type llm \
+  --device CPU \
+  --weight-format int8
+```
+
+The model is prepared under `llm_models/`.
+
+Then enable RAG in `.env`:
+
+```bash
+COMPOSE_PROFILES=rag
+ENABLE_RAG=true
+```
+
 ## Troubleshooting
 
 - If Docker cannot pull `intel/model-download:<tag>`, check the `MODEL_DOWNLOAD_IMAGE_TAG` value in `.env` (defaults to `latest`; this is independent of the application image `TAG`).
 - If a gated model fails with an authentication error, set `HUGGINGFACEHUB_API_TOKEN` and rerun the command.
-- If a download process is interrupted or fails due to network issues, remove the `ovms_model` folder and the model-specific folder from the failed run (typically named after the model you specified in command depends on the model type: `ov_models/` for VLMs, `ov_detection_models/` for vision models). Then rerun the command. The ephemeral model-download container is automatically cleaned up when the helper exits.
+- If a download process is interrupted or fails due to network issues, remove the `ovms_model` folder and the model-specific folder from the failed run (typically named after the model you specified in command depends on the model type: `ov_models/` for VLMs, `ov_detection_models/` for vision models and `llm_models/` for LLMs). Then rerun the command. The ephemeral model-download container is automatically cleaned up when the helper exits.

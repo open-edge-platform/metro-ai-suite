@@ -15,7 +15,8 @@ usage() {
 Usage: bash scripts/setup_env.sh [--force]
 
 Creates ${ENV_FILE} from .env.example and fills values that are specific to
-this host, including HOST_IP.
+this host, including HOST_IP, USER_GROUP_ID, VIDEO_GROUP_ID, RENDER_GROUP_ID,
+MODEL_CACHE_PATH, and NPU_DEVICE_PATH (used when the \`rag\` profile is active).
 
 Options:
   --force   Overwrite an existing .env file.
@@ -54,6 +55,16 @@ fi
 
 HOST_IP="$(ip route get 1 2>/dev/null | awk '{for (i=1; i<=NF; i++) if ($i == "src") {print $(i+1); exit}}')"
 HOST_IP="${HOST_IP:-127.0.0.1}"
+USER_GROUP_ID="$(id -g)"
+VIDEO_GROUP_ID="$(getent group video | awk -F: '{print $3; exit}' || true)"
+RENDER_GROUP_ID="$(getent group render | awk -F: '{print $3; exit}' || true)"
+MODEL_CACHE_PATH="${ROOT_DIR}/llm_models"
+HAS_NPU_DEVICE=false
+NPU_DEVICE_PATH=""
+if [[ -e /dev/accel ]]; then
+  HAS_NPU_DEVICE=true
+  NPU_DEVICE_PATH="/dev/accel"
+fi
 
 if [[ -r /etc/os-release ]]; then
   # shellcheck disable=SC1091
@@ -74,6 +85,21 @@ while IFS= read -r line || [[ -n "$line" ]]; do
   case "$line" in
     HOST_IP=*)
       printf 'HOST_IP=%s\n' "${HOST_IP}" >> "${tmp_file}"
+      ;;
+    USER_GROUP_ID=*)
+      printf 'USER_GROUP_ID=%s\n' "${USER_GROUP_ID}" >> "${tmp_file}"
+      ;;
+    VIDEO_GROUP_ID=*)
+      printf 'VIDEO_GROUP_ID=%s\n' "${VIDEO_GROUP_ID}" >> "${tmp_file}"
+      ;;
+    RENDER_GROUP_ID=*)
+      printf 'RENDER_GROUP_ID=%s\n' "${RENDER_GROUP_ID}" >> "${tmp_file}"
+      ;;
+    MODEL_CACHE_PATH=*)
+      printf 'MODEL_CACHE_PATH=%s\n' "${MODEL_CACHE_PATH}" >> "${tmp_file}"
+      ;;
+    NPU_DEVICE_PATH=*)
+      printf 'NPU_DEVICE_PATH=%s\n' "${NPU_DEVICE_PATH}" >> "${tmp_file}"
       ;;
     *)
       printf '%s\n' "$line" >> "${tmp_file}"

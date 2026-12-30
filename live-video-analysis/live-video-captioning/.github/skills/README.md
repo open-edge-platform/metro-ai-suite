@@ -37,7 +37,7 @@ the agent runs), and `eval/` (behaviour checks).
 | Skill | Use it when the user wants to… | Backed by |
 |---|---|---|
 | [`lvc-run-app`](./lvc-run-app/SKILL.md) | run / start / smoke-test the stack, drive a captioning run, verify the dashboard | `compose.yaml` + `lvc-run-app/smoke.sh` driver |
-| [`lvc-test`](./lvc-test/SKILL.md) | run the backend unit suite, check coverage | `pytest` in `app/` |
+| [`lvc-test`](./lvc-test/SKILL.md) | run the backend unit suite, check coverage | `pytest` in `video-caption/` |
 
 ## Conventions
 
@@ -47,4 +47,4 @@ the agent runs), and `eval/` (behaviour checks).
 - Endpoints assume the dashboard port `4173` and the `/api/...` prefix.
 - Always `curl --noproxy '*'` for localhost calls.
 - Run repo-local commands from the repository root unless a skill says
-  otherwise (the test suite runs from `app/`).
+  otherwise (the test suite runs from `video-caption/`).
