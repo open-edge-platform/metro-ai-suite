@@ -572,8 +572,8 @@ export VLM_WEIGHT_FORMAT=${VLM_WEIGHT_FORMAT:-}
 # GPU requires the GPU-enabled image (includes OpenCL/Level Zero runtime).
 # Mirrors the Helm chart logic: vlmServing.image.gpuTag vs vlmServing.image.tag.
 case "$VLM_TARGET_DEVICE" in
-    *GPU*) export OVMS_TAG="${OVMS_TAG:-2026.4.0-gpu}" ;;
-    *)     export OVMS_TAG="${OVMS_TAG:-2026.4.0}" ;;
+    *GPU*) export OVMS_TAG="${OVMS_TAG:-2026.5.0-gpu}" ;;
+    *)     export OVMS_TAG="${OVMS_TAG:-2026.5.0}" ;;
 esac
 
 # OVMS model repository directory (host-side, mounted into OVMS container)
